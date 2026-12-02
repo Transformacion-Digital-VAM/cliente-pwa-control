@@ -782,7 +782,8 @@ export class AdminHome implements OnInit {
   vistaPreviaGrupoConCiclo(grupo: any, ciclo: any, event: Event) {
     event.stopPropagation();
     const cicloNum = Number(ciclo) || 1;
-    const url = `${environment.apiUrl}/creditos/hoja-control/${grupo._id}/${cicloNum}?preview=true&llena=true`;
+    const puedeDescargar = this.userRole !== 'lector' ? '&puedeDescargar=true' : '';
+    const url = `${environment.apiUrl}/creditos/hoja-control/${grupo._id}/${cicloNum}?preview=true&llena=true${puedeDescargar}`;
     window.open(url, '_blank');
   }
 
@@ -1122,7 +1123,7 @@ export class AdminHome implements OnInit {
     ).join('');
 
     const { value: formValues, isConfirmed } = await Swal.fire({
-      title: 'Vista Previa del PDF',
+      title: 'Vista Previa de Hoja de Control',
       html: `
         <div style="text-align: left; padding-top: 8px;">
           <div style="margin-bottom: 16px;">
@@ -1166,7 +1167,8 @@ export class AdminHome implements OnInit {
     if (isConfirmed && formValues) {
       const ciclo = formValues.ciclo;
       const totalSem = this.getSemanasGrupo(grupo, ciclo);
-      let url = `${environment.apiUrl}/creditos/hoja-control/${grupo._id}/${ciclo}?preview=true`;
+      const puedeDescargar = this.userRole !== 'lector' ? '&puedeDescargar=true' : '';
+      let url = `${environment.apiUrl}/creditos/hoja-control/${grupo._id}/${ciclo}?preview=true${puedeDescargar}`;
       if (formValues.tipo === 'llena') {
         url += `&llena=true`;
       }
@@ -1229,7 +1231,8 @@ export class AdminHome implements OnInit {
 
     if (isConfirmed && formValues) {
       const estadoGrupo = cliente.estadoGrupo ? `&estadoGrupo=${cliente.estadoGrupo}` : '';
-      let url = `${environment.apiUrl}/creditos/hoja-control-individual/${cliente._id}/${ciclo}?preview=true${estadoGrupo}`;
+      const puedeDescargar = this.userRole !== 'lector' ? '&puedeDescargar=true' : '';
+      let url = `${environment.apiUrl}/creditos/hoja-control-individual/${cliente._id}/${ciclo}?preview=true${puedeDescargar}${estadoGrupo}`;
       if (formValues.tipo === 'llena') {
         url += `&llena=true`;
       }

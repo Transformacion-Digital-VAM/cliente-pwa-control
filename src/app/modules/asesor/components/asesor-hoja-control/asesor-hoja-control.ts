@@ -321,7 +321,8 @@ export class AsesorHojaControl implements OnInit {
 
   // --- DATA FETCHING ---
   cargarDatosGrupo(id: string): void {
-    this.grupoService.getGrupos().subscribe({
+    const forceRefresh = this.esCoordinador || (typeof navigator !== 'undefined' && navigator.onLine);
+    this.grupoService.getGrupos(forceRefresh).subscribe({
       next: (grupos: any[]) => {
         this.grupo = (grupos || []).find(g => String(g._id) === String(id));
         this.cdr.detectChanges();
@@ -330,8 +331,8 @@ export class AsesorHojaControl implements OnInit {
     });
 
     forkJoin({
-      miembrosAll: this.grupoService.getMiembros(),
-      creditosAll: this.grupoService.getCreditos({ todos: true }),
+      miembrosAll: this.grupoService.getMiembros(forceRefresh),
+      creditosAll: this.grupoService.getCreditos({ todos: true }, forceRefresh),
       magicosGrupo: this.magicoService.getHojaGrupoMagicos(id).pipe(
         catchError(() => of({ creditos: [] }))
       )
@@ -1064,6 +1065,7 @@ export class AsesorHojaControl implements OnInit {
 
       forkJoin(peticiones).subscribe({
         next: (responses) => {
+          this.grupoService.limpiarCache();
           const isOffline = responses.some(r => r.offline);
           const message = isOffline
             ? 'Los pagos se han guardado localmente (Sin internet) y se subirán al servidor automáticamente al recuperar la señal.'

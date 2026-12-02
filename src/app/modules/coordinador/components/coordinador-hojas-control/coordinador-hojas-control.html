@@ -29,13 +29,19 @@
         </div>
       </div>
 
-      <!-- Acciones Cabecera: Volver a Vista Asesor & Refrescar -->
+      <!-- Acciones Cabecera: En vivo, Volver a Vista Asesor & Refrescar -->
       <div class="flex items-center gap-2.5 self-end md:self-auto">
-        <button (click)="cargarDatos(true)" [disabled]="isLoading"
+        <div *ngIf="ultimaActualizacion"
+          class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-white/15 rounded-2xl border border-white/20 text-[11px] font-bold text-white/95">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>En vivo · {{ ultimaActualizacion | date:'HH:mm:ss' }}</span>
+        </div>
+
+        <button (click)="cargarDatos(true)" [disabled]="isLoading || isRefreshing"
           class="p-2.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-2xl backdrop-blur-md transition-all border border-white/20 shadow-sm"
-          title="Refrescar Datos">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" [class.animate-spin]="isLoading" fill="none"
-            viewBox="0 0 24 24" stroke="currentColor">
+          title="Actualizar en tiempo real">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" [class.animate-spin]="isLoading || isRefreshing"
+            fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -54,7 +60,7 @@
   <main class="max-w-6xl mx-auto px-4 mt-5 space-y-5">
 
     <!-- TARJETAS DE MÉTRICAS RÁPIDAS (KPIs) -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+    <div class="grid grid-cols-3 gap-3 md:gap-4">
       <!-- Total Grupos -->
       <div (click)="setTab('grupos')"
         class="bg-white rounded-2xl p-3.5 md:p-4 border border-slate-200/80 shadow-xs cursor-pointer hover:border-purple-300 transition-all"
@@ -90,6 +96,24 @@
         <p class="text-xl md:text-2xl font-black text-slate-900 mt-2">{{ clientesFiltrados.length }}</p>
         <p class="text-[10px] text-slate-400 font-semibold mt-0.5">de {{ clientes.length }} individuales</p>
       </div>
+
+      <!-- Total Mágicos -->
+      <div (click)="setTab('magicos')"
+        class="bg-white rounded-2xl p-3.5 md:p-4 border border-slate-200/80 shadow-xs cursor-pointer hover:border-fuchsia-300 transition-all"
+        [class.ring-2]="activeTab === 'magicos'" [class.ring-fuchsia-500]="activeTab === 'magicos'">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] md:text-xs font-black uppercase tracking-wider text-slate-400">Mágicos</span>
+          <div class="bg-fuchsia-100 text-fuchsia-700 p-1.5 rounded-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-xl md:text-2xl font-black text-slate-900 mt-2">{{ magicosFiltrados.length }}</p>
+        <p class="text-[10px] text-slate-400 font-semibold mt-0.5">de {{ magicosGrupos.length }} grupos</p>
+      </div>
     </div>
 
     <!-- PANEL DE CONTROL & FILTROS -->
@@ -104,7 +128,8 @@
             <span>Todas las Hojas</span>
             <span class="px-1.5 py-0.5 rounded-full text-[10px]"
               [ngClass]="filtroOrigen === 'todos' ? 'bg-white text-purple-700' : 'bg-slate-200 text-slate-700'">
-              {{ activeTab === 'grupos' ? grupos.length : clientes.length }}
+              {{ activeTab === 'grupos' ? grupos.length : (activeTab === 'individuales' ? clientes.length :
+              magicosGrupos.length) }}
             </span>
           </button>
 
@@ -114,8 +139,11 @@
             <span>Hojas de Asesores</span>
             <span class="px-1.5 py-0.5 rounded-full text-[10px]"
               [ngClass]="filtroOrigen === 'asesores' ? 'bg-white text-indigo-700' : 'bg-slate-200 text-slate-700'">
-              {{ activeTab === 'grupos' ? (grupos.length - gruposEjecutivaCount) : (clientes.length -
-              clientesEjecutivaCount) }}
+              {{ activeTab === 'grupos'
+              ? (grupos.length - gruposEjecutivaCount)
+              : (activeTab === 'individuales'
+              ? (clientes.length - clientesEjecutivaCount)
+              : (magicosGrupos.length - magicosEjecutivaCount)) }}
             </span>
           </button>
 
@@ -130,7 +158,8 @@
             <span>Hojas de Ejecutiva</span>
             <span class="px-1.5 py-0.5 rounded-full text-[10px]"
               [ngClass]="filtroOrigen === 'ejecutiva' ? 'bg-white text-amber-700' : 'bg-amber-200/80 text-amber-900'">
-              {{ activeTab === 'grupos' ? gruposEjecutivaCount : clientesEjecutivaCount }}
+              {{ activeTab === 'grupos' ? gruposEjecutivaCount : (activeTab === 'individuales' ? clientesEjecutivaCount
+              : magicosEjecutivaCount) }}
             </span>
           </button>
         </div>
@@ -152,7 +181,7 @@
             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()"
-          [placeholder]="activeTab === 'grupos' ? 'Buscar grupo por clave, nombre, asesor o ejecutiva...' : 'Buscar cliente por clave, nombre, asesor o ejecutiva...'"
+          [placeholder]="activeTab === 'grupos' ? 'Buscar grupo por clave, nombre, asesor o ejecutiva...' : (activeTab === 'individuales' ? 'Buscar cliente por clave, nombre, asesor o ejecutiva...' : 'Buscar grupo mágico, integrante o asesor...')"
           class="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-10 pr-10 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100 outline-none transition-all shadow-xs" />
         <button *ngIf="searchTerm" (click)="searchTerm = ''; onSearchChange()"
           class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600">
@@ -177,7 +206,8 @@
             [class.bg-purple-600]="filtroAsesorId === 'todos'" [class.text-white]="filtroAsesorId === 'todos'"
             [class.shadow-xs]="filtroAsesorId === 'todos'" [class.bg-slate-100]="filtroAsesorId !== 'todos'"
             [class.text-slate-600]="filtroAsesorId !== 'todos'">
-            Todos ({{ activeTab === 'grupos' ? gruposFiltrados.length : clientesFiltrados.length }})
+            Todos ({{ activeTab === 'grupos' ? gruposFiltrados.length : (activeTab === 'individuales' ?
+            clientesFiltrados.length : magicosFiltrados.length) }})
           </button>
 
           <button *ngFor="let user of usuariosFiltroDisponibles" (click)="setFiltroAsesor(user._id)"
@@ -328,7 +358,7 @@
 
             <button (click)="vistaPreviaGrupo(g, $event)"
               class="flex items-center gap-1 px-3 py-2.5 rounded-2xl border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold text-xs active:scale-95 transition-all"
-              title="Ver Hoja de Control en formato PDF">
+              title="Ver Hoja de Control en vista previa">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -336,7 +366,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              <span>Hoja PDF</span>
+              <span>Hoja HTML</span>
             </button>
           </div>
 
@@ -509,7 +539,7 @@
 
             <button (click)="vistaPreviaIndividual(c, $event)"
               class="flex items-center gap-1 px-3 py-2.5 rounded-2xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 font-bold text-xs active:scale-95 transition-all"
-              title="Ver Hoja de Control en formato PDF">
+              title="Ver Hoja de Control en vista previa HTML">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -517,7 +547,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              <span>Hoja PDF</span>
+              <span>Hoja HTML</span>
             </button>
           </div>
 
@@ -556,13 +586,168 @@
       </div>
     </div>
 
+    <!-- SECCIÓN: LISTADO DE MÁGICOS -->
+    <div *ngIf="!isLoading && activeTab === 'magicos'" class="space-y-3">
+
+      <!-- MENSAJE SIN RESULTADOS -->
+      <div *ngIf="magicosFiltrados.length === 0"
+        class="bg-white rounded-3xl p-10 text-center border border-slate-200/80 shadow-xs">
+        <div
+          class="bg-fuchsia-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto text-fuchsia-600 mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        </div>
+        <h3 class="font-black text-slate-800 text-sm">No se encontraron créditos mágicos</h3>
+        <p class="text-xs text-slate-400 mt-1">
+          Prueba cambiando el filtro seleccionado o el término de búsqueda.
+        </p>
+      </div>
+
+      <!-- LISTA DE TARJETAS DE MÁGICOS POR GRUPO -->
+      <div *ngFor="let mg of magicosPaginados" (click)="toggleAccordion('magico-' + mg.grupoId)"
+        class="bg-white rounded-3xl border shadow-sm overflow-hidden hover:shadow-md transition-all cursor-pointer"
+        [ngClass]="mg.esEjecutiva ? 'border-amber-300/90 ring-1 ring-amber-100' : 'border-fuchsia-200/80'">
+
+        <div class="p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="flex items-start space-x-3.5">
+            <div class="rounded-2xl p-3 shrink-0 flex flex-col items-center justify-center min-w-[64px] border"
+              [ngClass]="mg.esEjecutiva ? 'bg-amber-50 border-amber-200' : 'bg-fuchsia-50 border-fuchsia-200'">
+              <span class="text-[10px] font-black uppercase tracking-wider"
+                [ngClass]="mg.esEjecutiva ? 'text-amber-700' : 'text-fuchsia-700'">
+                {{ mg.esEjecutiva ? 'EJEC' : 'MÁGICO' }}
+              </span>
+              <span class="font-mono font-bold text-xs text-slate-800 mt-0.5">{{ mg.clave || 'S/C' }}</span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-black text-slate-900 text-base leading-tight">{{ mg.nombre }}</h3>
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-fuchsia-100 text-fuchsia-700">
+                  {{ mg.creditos.length }} {{ mg.creditos.length === 1 ? 'integrante' : 'integrantes' }}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-slate-500 font-medium">
+                <span class="flex items-center gap-1">
+                  <svg class="h-3.5 w-3.5" [ngClass]="mg.esEjecutiva ? 'text-amber-500' : 'text-fuchsia-500'"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  {{ mg.esEjecutiva ? 'Ejecutiva:' : 'Asesor:' }}
+                  <strong [ngClass]="mg.esEjecutiva ? 'text-amber-800' : 'text-slate-700'">{{ obtenerNombreAsesor(mg)
+                    }}</strong>
+                </span>
+
+                <span>
+                  Pactado: <strong class="font-mono text-purple-700">{{ mg.totalPactado | currency:'MXN' }}</strong>
+                </span>
+
+                <span>
+                  Pagado: <strong class="font-mono text-blue-600">{{ mg.totalPagado | currency:'MXN' }}</strong>
+                </span>
+
+                <span>
+                  Saldo: <strong class="font-mono text-rose-600">{{ mg.totalSaldoPendiente | currency:'MXN' }}</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
+            <button *ngIf="mg.grupoId && mg.grupoId !== 'sin-grupo'" (click)="vistaPreviaMagico(mg, $event)"
+              class="flex items-center gap-1 px-3 py-2.5 rounded-2xl border border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50 font-bold text-xs active:scale-95 transition-all"
+              title="Ver Hoja de Control Mágicos en vista previa">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>Hoja HTML</span>
+            </button>
+
+            <button (click)="toggleAccordion('magico-' + mg.grupoId, $event)"
+              class="p-2 rounded-xl text-slate-400 hover:text-fuchsia-700 hover:bg-fuchsia-50 transition-transform"
+              [class.rotate-180]="expandedItems['magico-' + mg.grupoId]" title="Ver integrantes mágicos">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- ACORDEÓN DESPLEGABLE: INTEGRANTES MÁGICOS -->
+        <div *ngIf="expandedItems['magico-' + mg.grupoId]" class="border-t border-slate-100 bg-slate-50/70 p-4 md:p-5"
+          (click)="$event.stopPropagation()">
+          <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-100/90 text-slate-600 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                <tr>
+                  <th class="px-3.5 py-2.5">Integrante</th>
+                  <th class="px-3 py-2.5">Campaña</th>
+                  <th class="px-3 py-2.5 text-center">Avance</th>
+                  <th class="px-3 py-2.5 text-right">Monto</th>
+                  <th class="px-3 py-2.5 text-right">Pactado</th>
+                  <th class="px-3 py-2.5 text-right">Pagado</th>
+                  <th class="px-3 py-2.5 text-right">Saldo Pendiente</th>
+                  <th class="px-3 py-2.5 text-center">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tr *ngFor="let cm of mg.creditos" class="hover:bg-fuchsia-50/40 transition-colors">
+                  <td class="px-3.5 py-2.5">
+                    <p class="font-bold text-slate-900">{{ cm.miembro?.nombre }} {{ cm.miembro?.apellidos }}</p>
+                    <span class="text-[10px] font-bold uppercase text-slate-400">{{ cm.miembro?.rol || 'INTEGRANTE'
+                      }}</span>
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">
+                      {{ cm.campanaClave }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2.5 text-center font-bold text-slate-700">
+                    Sem {{ cm.semanaActual || 1 }} / {{ cm.semanas || 16 }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-800">
+                    {{ (cm.montoSolicitado || 0) | currency:'MXN' }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right font-mono font-bold text-purple-700">
+                    {{ (cm.pagoPactado || 0) | currency:'MXN' }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right font-mono font-bold text-blue-600">
+                    {{ (cm.totalPagado || 0) | currency:'MXN' }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right font-mono font-black text-rose-600">
+                    {{ (cm.saldoPendiente || 0) | currency:'MXN' }}
+                  </td>
+                  <td class="px-3 py-2.5 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+                      [ngClass]="cm.estado === 'Liquidado' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'">
+                      {{ cm.estado || 'Activo' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
     <!-- CONTROLES DE PAGINACIÓN (MÁX 7 POR PÁGINA) -->
     <div *ngIf="!isLoading && totalPages > 1"
       class="bg-white rounded-3xl px-4 py-3.5 md:px-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
       <div class="text-xs text-slate-500 font-medium text-center sm:text-left">
         <span class="font-black text-slate-800">{{ rangoInicioPagina }}–{{ rangoFinPagina }}</span>
         /<span class="font-black text-slate-800">{{ totalRegistrosActivos }}</span>
-        {{ activeTab === 'grupos' ? 'grupos' : 'individuales' }}
+        {{ activeTab === 'grupos' ? 'grupos' : (activeTab === 'individuales' ? 'individuales' : 'grupos mágicos') }}
         <span class="text-slate-400 mx-1">&bull;</span>
         Pág. <span class="font-bold text-purple-700">{{ paginaActualSegura }}</span> / {{ totalPages }}
       </div>
@@ -716,6 +901,18 @@
       </svg>
       <span class="text-[9px] font-black uppercase mt-0.5 tracking-widest">Individuales</span>
       <span *ngIf="activeTab === 'individuales'" class="absolute -top-1 w-8 h-1 bg-emerald-600 rounded-full"></span>
+    </button>
+
+    <!-- Tab Mágicos -->
+    <button (click)="setTab('magicos')" class="flex flex-col items-center pt-1 px-3 transition-all relative"
+      [ngClass]="activeTab === 'magicos' ? 'text-fuchsia-600 scale-110' : 'text-slate-400'">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
+        [attr.fill]="activeTab === 'magicos' ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      </svg>
+      <span class="text-[9px] font-black uppercase mt-0.5 tracking-widest">Mágicos</span>
+      <span *ngIf="activeTab === 'magicos'" class="absolute -top-1 w-8 h-1 bg-fuchsia-600 rounded-full"></span>
     </button>
 
     <!-- Tab Ejecutiva -->

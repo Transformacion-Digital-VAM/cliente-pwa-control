@@ -234,10 +234,11 @@ export class AsesorHome implements OnInit, OnDestroy {
     const day = String(hoy.getDate()).padStart(2, '0');
     const hoyIsoPrefix = `${year}-${month}-${day}`;
 
+    const forceRefresh = this.isCoordinador;
     forkJoin({
-      gruposAll: this.grupoService.getGrupos(),
-      creditosAll: this.grupoService.getCreditos(),
-      clientesAll: this.clienteService.getClientes(),
+      gruposAll: this.grupoService.getGrupos(forceRefresh),
+      creditosAll: this.grupoService.getCreditos({}, forceRefresh),
+      clientesAll: this.clienteService.getClientes({}, forceRefresh),
       magicosAll: this.magicoService.getCreditosMagicos().pipe(catchError(() => of({ creditos: [] })))
     }).subscribe({
       next: (res: any) => {

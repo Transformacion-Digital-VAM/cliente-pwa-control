@@ -1,7 +1,7 @@
 import { Component, OnInit, Inject, PLATFORM_ID, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { forkJoin } from 'rxjs';
 import { MagicoService } from '../../../../core/services/magico.service';
@@ -10,35 +10,57 @@ import { GrupoService } from '../../../../core/services/grupo.service';
 @Component({
   selector: 'app-magico-lista',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './magico-lista.html',
   styleUrl: './magico-lista.css'
 })
 export class MagicoLista implements OnInit {
   creditos: any[] = [];
   asesores: any[] = [];
+  coordinaciones: any[] = [];
   campanasDisponibles: string[] = [];
 
+  // Filtros
   terminoBusqueda: string = '';
+  filtroCoordinacion: string = 'todas';
   filtroAsesor: string = 'todos';
+  filtroGrupo: string = 'todos';
   filtroEstado: string = 'Activo';
   filtroCampana: string = '';
 
   cargando: boolean = false;
   esAdmin: boolean = false;
+  puedeImprimir: boolean = false;
+  rolesConHoja: string[] = ['admin', 'asesor', 'master', 'coordinador', 'lector', 'superadmin'];
+
+  /** Controla qué grupos están expandidos (por grupoId) */
+  gruposExpandidos: Set<string> = new Set();
+
+  toggleGrupo(grupoId: string): void {
+    if (this.gruposExpandidos.has(grupoId)) {
+      this.gruposExpandidos.delete(grupoId);
+    } else {
+      this.gruposExpandidos.add(grupoId);
+    }
+  }
+
+  isExpanded(grupoId: string): boolean {
+    return this.gruposExpandidos.has(grupoId);
+  }
 
   constructor(
     @Inject(PLATFORM_ID) private platformId: Object,
     private magicoService: MagicoService,
     private grupoService: GrupoService,
-    private router: Router,
+    public router: Router,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       const role = (localStorage.getItem('userRole') || '').toLowerCase();
       this.esAdmin = ['admin', 'superadmin', 'master', 'coordinador'].includes(role);
+      this.puedeImprimir = Boolean(role) && !['asesor', 'coordinador', 'user'].includes(role);
       this.cargarDatos();
     }
   }
@@ -47,11 +69,24 @@ export class MagicoLista implements OnInit {
     this.cargando = true;
     forkJoin({
       magicos: this.magicoService.getCreditosMagicos({ estado: 'todos' }),
-      asesores: this.grupoService.getAsesores()
+      asesores: this.grupoService.getAsesores(),
+      coordinaciones: this.grupoService.getCoordinaciones()
     }).subscribe({
-      next: ({ magicos, asesores }) => {
-        this.creditos = magicos?.creditos || [];
+      next: ({ magicos, asesores, coordinaciones }) => {
+        this.creditos = (magicos?.creditos || []).map((c: any) => {
+          const totalPagado = (c.pagos || []).reduce((sum: number, p: any) => sum + (Number(p.montoPagado) || 0), 0);
+          const saldoTotalBase = Number(c.saldoTotal) || ((Number(c.pagoPactado) || 0) * (Number(c.semanas) || 16));
+          const saldoPendienteReal = c.estado === 'Cancelado'
+            ? 0
+            : Math.max(0, saldoTotalBase - totalPagado);
+          return {
+            ...c,
+            totalPagado,
+            saldoPendiente: saldoPendienteReal
+          };
+        });
         this.asesores = Array.isArray(asesores) ? asesores : [];
+        this.coordinaciones = Array.isArray(coordinaciones) ? coordinaciones : [];
 
         const setCampanas = new Set<string>();
         for (const c of this.creditos) {
@@ -70,26 +105,109 @@ export class MagicoLista implements OnInit {
     });
   }
 
+  /** Asesores filtrados por coordinación seleccionada */
+  get asesoresFiltrados(): any[] {
+    if (this.filtroCoordinacion === 'todas') return this.asesores;
+    return this.asesores.filter(a => {
+      const coordId = typeof a.coordinacion === 'object' ? a.coordinacion?._id : a.coordinacion;
+      return String(coordId) === String(this.filtroCoordinacion);
+    });
+  }
+
+  /** Grupos únicos filtrados por coordinación + asesor */
+  get gruposDisponibles(): any[] {
+    const vistos = new Set<string>();
+    const grupos: any[] = [];
+
+    for (const c of this.creditos) {
+      // Filtrar por coordinación
+      if (this.filtroCoordinacion !== 'todas') {
+        const coordId = typeof c.coordinacion === 'object' ? c.coordinacion?._id : c.coordinacion;
+        if (String(coordId) !== String(this.filtroCoordinacion)) continue;
+      }
+      // Filtrar por asesor
+      if (this.filtroAsesor !== 'todos') {
+        const aId = typeof c.asesor === 'object' ? c.asesor?._id : c.asesor;
+        if (String(aId) !== String(this.filtroAsesor)) continue;
+      }
+
+      const gId = typeof c.grupo === 'object' ? c.grupo?._id : c.grupo;
+      if (gId && !vistos.has(String(gId))) {
+        vistos.add(String(gId));
+        grupos.push(c.grupo);
+      }
+    }
+    return grupos.sort((a, b) => (a?.nombre || '').localeCompare(b?.nombre || ''));
+  }
+
+  /** Créditos filtrados y agrupados por grupo (el input de búsqueda filtra por cliente) */
   get creditosFiltrados(): any[] {
     const term = (this.terminoBusqueda || '').toLowerCase().trim();
+
     return this.creditos.filter(c => {
+      // Estado
       if (this.filtroEstado !== 'todos' && c.estado !== this.filtroEstado) return false;
+      // Campaña
       if (this.filtroCampana && c.campanaClave !== this.filtroCampana) return false;
 
+      // Coordinación
+      if (this.filtroCoordinacion !== 'todas') {
+        const coordId = typeof c.coordinacion === 'object' ? c.coordinacion?._id : c.coordinacion;
+        if (String(coordId) !== String(this.filtroCoordinacion)) return false;
+      }
+
+      // Asesor
       if (this.filtroAsesor !== 'todos') {
         const aId = typeof c.asesor === 'object' ? c.asesor?._id : c.asesor;
         if (String(aId) !== String(this.filtroAsesor)) return false;
       }
 
+      // Grupo
+      if (this.filtroGrupo !== 'todos') {
+        const gId = typeof c.grupo === 'object' ? c.grupo?._id : c.grupo;
+        if (String(gId) !== String(this.filtroGrupo)) return false;
+      }
+
+      // Búsqueda por texto: solo filtra por nombre de cliente
       if (term) {
         const miembroNombre = `${c.miembro?.nombre || ''} ${c.miembro?.apellidos || ''}`.toLowerCase();
-        const grupoNombre = (c.grupo?.nombre || '').toLowerCase();
-        const grupoClave = (c.grupo?.clave || '').toLowerCase();
-        return miembroNombre.includes(term) || grupoNombre.includes(term) || grupoClave.includes(term);
+        return miembroNombre.includes(term);
       }
 
       return true;
     });
+  }
+
+  /** Créditos agrupados por grupo para la vista principal */
+  get creditosPorGrupo(): { grupoId: string; grupoNombre: string; grupoClave: string; asesor: string; creditos: any[] }[] {
+    const mapa = new Map<string, { grupoId: string; grupoNombre: string; grupoClave: string; asesor: string; creditos: any[] }>();
+
+    for (const c of this.creditosFiltrados) {
+      const gId = (typeof c.grupo === 'object' ? c.grupo?._id : c.grupo) || 'sin-grupo';
+      const gNombre = c.grupo?.nombre || 'Sin Grupo';
+      const gClave = c.grupo?.clave || '';
+      const asesorNombre = c.asesor?.nombre || c.asesor?.username || '-';
+
+      if (!mapa.has(gId)) {
+        mapa.set(gId, { grupoId: gId, grupoNombre: gNombre, grupoClave: gClave, asesor: asesorNombre, creditos: [] });
+      }
+      mapa.get(gId)!.creditos.push(c);
+    }
+
+    return Array.from(mapa.values()).sort((a, b) => a.grupoNombre.localeCompare(b.grupoNombre));
+  }
+
+  onCoordinacionChange(): void {
+    this.filtroAsesor = 'todos';
+    this.filtroGrupo = 'todos';
+  }
+
+  onAsesorChange(): void {
+    this.filtroGrupo = 'todos';
+  }
+
+  get totalCreditos(): number {
+    return this.creditosFiltrados.length;
   }
 
   get totalSolicitado(): number {
@@ -100,21 +218,30 @@ export class MagicoLista implements OnInit {
     return this.creditosFiltrados.reduce((s, c) => s + (Number(c.saldoPendiente) || 0), 0);
   }
 
-  verHojaGrupo(c: any): void {
-    const grupoId = typeof c.grupo === 'object' ? c.grupo?._id : c.grupo;
+  // verHojaGrupo(c: any): void {
+  //   const grupoId = typeof c.grupo === 'object' ? c.grupo?._id : c.grupo;
+  //   if (grupoId) {
+  //     this.router.navigate(['/magicos-hoja', grupoId]);
+  //   }
+  // }
+
+  abrirHojaHtmlGrupo(grupoId: string, modo: 'preview' | 'imprimir' = 'preview', event?: Event): void {
+    if (event) event.stopPropagation();
+    if (modo === 'imprimir' && !this.puedeImprimir) return;
     if (grupoId) {
-      this.router.navigate(['/magicos-hoja', grupoId]);
+      const url = this.magicoService.getHojaControlMagicosUrl(grupoId, {
+        incluirLiquidados: this.filtroEstado === 'todos' || this.filtroEstado === 'Liquidado',
+        modo
+      });
+      window.open(url, '_blank');
     }
   }
 
-  abrirHojaHtml(c: any, event?: Event): void {
+  abrirHojaHtml(c: any, modo: 'preview' | 'imprimir' = 'preview', event?: Event): void {
     if (event) event.stopPropagation();
     const grupoId = typeof c.grupo === 'object' ? c.grupo?._id : c.grupo;
     if (grupoId) {
-      const url = this.magicoService.getHojaControlMagicosUrl(grupoId, {
-        incluirLiquidados: this.filtroEstado === 'todos' || this.filtroEstado === 'Liquidado'
-      });
-      window.open(url, '_blank');
+      this.abrirHojaHtmlGrupo(grupoId, modo);
     }
   }
 
@@ -143,4 +270,3 @@ export class MagicoLista implements OnInit {
     });
   }
 }
-

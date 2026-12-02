@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 import { GrupoService } from '../../../../core/services/grupo.service';
 import { ClienteService } from '../../../../core/services/cliente.service';
 import { UppercaseDirective } from '../../uppercase.directive';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-admin-hoja-control-ind',
@@ -418,8 +419,64 @@ export class AdminHojaControlInd implements OnInit {
       });
 
       this.clienteService.crearClienteIndividual(val).subscribe({
-        next: () => {
-          Swal.fire({ icon: 'success', title: '¡Éxito!', text: 'Registro guardado.' });
+        next: (response: any) => {
+          const clienteIdGuardado = response?._id || response?.cliente?._id || val.idCliente;
+          const cicloGuardado = val.ciclo || 1;
+          const asesorObj = this.asesores.find(a => String(a._id) === String(val.asesor));
+          const asesorNombre = asesorObj ? (asesorObj.nombre || asesorObj.username || '-') : '-';
+          const fmtI = (n: number) => (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+          const previewIndHtml = `
+            <div style="text-align:left;font-size:12px;color:#334155;line-height:1.55;margin-top:8px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div style="grid-column:span 2;"><strong>Cliente:</strong> ${(val.nombreCliente || '-').toUpperCase()}</div>
+                <div><strong>Asesor:</strong> ${asesorNombre}</div>
+                <div><strong>Ciclo / Estado:</strong> Ciclo ${cicloGuardado} · ${val.estadoGrupo || 'CC'}</div>
+                <div><strong>Grupo (Opcional):</strong> ${val.nombreGrupo || 'Ninguno'}</div>
+                <div><strong>Tipo / No. Pagos:</strong> ${val.tipoPago || 'Semanal'} (${val.noPagos || 16})</div>
+                <div><strong>Día / Hora:</strong> ${val.diaPago || '-'} ${val.horaVisita || ''}</div>
+                <div><strong>1er Pago:</strong> ${val.fechaPrimerPago || '-'}</div>
+                <div><strong>Monto Solicitado:</strong> $${fmtI(val.montoSolicitado)}</div>
+                <div><strong>Tasa / Meses:</strong> ${val.tasaInteres ?? 0}% · ${val.equivalenciaMeses || 4} m</div>
+                <div><strong>Garantía (${val.porcentajeGarantia ?? 10}%):</strong> $${fmtI(val.garantia)}</div>
+                <div><strong>Saldo Inicial:</strong> $${fmtI(val.saldoInicial)}</div>
+                <div style="grid-column:span 2;border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;">
+                  <span style="font-weight:800;text-transform:uppercase;">Pago Pactado:</span>
+                  <span style="font-size:18px;font-weight:900;color:#2563eb;">$${fmtI(val.pagoPactado)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+          if (response?.offline) {
+            Swal.fire({
+              icon: 'info',
+              title: 'Guardado temporalmente',
+              width: 540,
+              html: `<p style="font-size:13px;color:#475569;margin-bottom:6px;">Se guardó localmente y se sincronizará al recuperar conexión.</p>${previewIndHtml}`,
+              confirmButtonText: 'Aceptar',
+              confirmButtonColor: '#3085d6'
+            });
+          } else {
+            Swal.fire({
+              icon: 'success',
+              title: '¡Registro Guardado!',
+              width: 540,
+              html: `<p style="font-size:13px;color:#475569;margin-bottom:6px;">Vista previa de los datos guardados:</p>${previewIndHtml}`,
+              confirmButtonText: 'Aceptar',
+              confirmButtonColor: '#3085d6',
+              showDenyButton: Boolean(clienteIdGuardado),
+              denyButtonText: 'Ver Hoja',
+              denyButtonColor: '#7c3aed'
+            }).then((resModal) => {
+              if (resModal.isDenied && clienteIdGuardado) {
+                const estadoGrupoParam = val.estadoGrupo ? `&estadoGrupo=${encodeURIComponent(val.estadoGrupo)}` : '';
+                const url = `${environment.apiUrl}/creditos/hoja-control-individual/${clienteIdGuardado}/${cicloGuardado}?preview=true&llena=true&puedeDescargar=true${estadoGrupoParam}`;
+                window.open(url, '_blank');
+              }
+            });
+          }
+
           this.cargarClientes();
           this.cargarCreditos();
           this.cancelar();

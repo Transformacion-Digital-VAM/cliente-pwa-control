@@ -51,7 +51,7 @@ export class MagicoRegistro implements OnInit {
     private magicoService: MagicoService,
     private router: Router,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
@@ -70,7 +70,7 @@ export class MagicoRegistro implements OnInit {
         userCoordinacion = (u.coordinacion && typeof u.coordinacion === 'object')
           ? String(u.coordinacion._id || u.coordinacion.id || '')
           : String(u.coordinacion || '');
-      } catch (e) {}
+      } catch (e) { }
     }
 
     forkJoin({
@@ -84,17 +84,17 @@ export class MagicoRegistro implements OnInit {
 
         this.asesores = limitarCoord
           ? arrAsesores.filter((a: any) => {
-              const aCoord = typeof a.coordinacion === 'object' ? (a.coordinacion?._id || a.coordinacion?.id) : a.coordinacion;
-              return aCoord && String(aCoord) === userCoordinacion;
-            })
+            const aCoord = typeof a.coordinacion === 'object' ? (a.coordinacion?._id || a.coordinacion?.id) : a.coordinacion;
+            return aCoord && String(aCoord) === userCoordinacion;
+          })
           : arrAsesores;
 
         this.grupos = limitarCoord
           ? arrGrupos.filter((g: any) => {
-              const gCoord = typeof g.coordinacion === 'object' ? (g.coordinacion?._id || g.coordinacion?.id) : g.coordinacion;
-              const aId = typeof g.asesor === 'object' ? g.asesor?._id : g.asesor;
-              return (gCoord && String(gCoord) === userCoordinacion) || this.asesores.some(a => String(a._id) === String(aId));
-            })
+            const gCoord = typeof g.coordinacion === 'object' ? (g.coordinacion?._id || g.coordinacion?.id) : g.coordinacion;
+            const aId = typeof g.asesor === 'object' ? g.asesor?._id : g.asesor;
+            return (gCoord && String(gCoord) === userCoordinacion) || this.asesores.some(a => String(a._id) === String(aId));
+          })
           : arrGrupos;
 
         this.filtrarGrupos();
@@ -303,8 +303,53 @@ export class MagicoRegistro implements OnInit {
       this.magicoService.crearCreditosMagicos(payload).subscribe({
         next: (resp) => {
           this.guardando = false;
-          Swal.fire('¡Éxito!', resp?.msg || 'Créditos Mágicos registrados correctamente.', 'success').then(() => {
-            this.cargarElegibilidad(this.grupoSeleccionadoId);
+          const grupoIdReg = this.grupoSeleccionadoId;
+          const grupoNombreReg = this.elegibilidad?.grupo?.nombre || 'Grupo';
+          const fmtM = (n: number) => (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const filasGuardadas = this.seleccionados.map(f => `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+              <td style="padding:6px 8px;font-weight:700;color:#0f172a;">${f.nombreCompleto}</td>
+              <td style="padding:6px 8px;text-align:right;font-family:monospace;">$${fmtM(f.montoSolicitado)}</td>
+              <td style="padding:6px 8px;text-align:right;font-family:monospace;color:#7c3aed;font-weight:700;">$${fmtM(f.pagoPactado)}</td>
+              <td style="padding:6px 8px;text-align:right;font-family:monospace;">$${fmtM(f.saldoTotal)}</td>
+              <td style="padding:6px 8px;text-align:center;">${f.fechaPrimerPago}</td>
+            </tr>
+          `).join('');
+
+          Swal.fire({
+            icon: 'success',
+            title: '¡Créditos Mágicos Guardados!',
+            width: 620,
+            html: `
+              <div style="text-align:left;font-size:12px;color:#334155;line-height:1.5;margin-top:6px;">
+                <p style="margin-bottom:8px;color:#475569;">${resp?.msg || 'Créditos Mágicos registrados correctamente.'} · <strong>${grupoNombreReg}</strong></p>
+                <div style="max-height:200px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;">
+                  <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                    <thead style="background:#f1f5f9;color:#475569;text-transform:uppercase;font-size:10px;">
+                      <tr>
+                        <th style="padding:6px 8px;text-align:left;">Integrante</th>
+                        <th style="padding:6px 8px;text-align:right;">Monto</th>
+                        <th style="padding:6px 8px;text-align:right;">Pactado</th>
+                        <th style="padding:6px 8px;text-align:right;">Total</th>
+                        <th style="padding:6px 8px;text-align:center;">1er Pago</th>
+                      </tr>
+                    </thead>
+                    <tbody>${filasGuardadas}</tbody>
+                  </table>
+                </div>
+              </div>
+            `,
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#3085d6',
+            showDenyButton: Boolean(grupoIdReg),
+            denyButtonText: 'Ver Hoja',
+            denyButtonColor: '#7c3aed'
+          }).then((resModal) => {
+            if (resModal.isDenied && grupoIdReg) {
+              const url = this.magicoService.getHojaControlMagicosUrl(grupoIdReg, { modo: 'preview' });
+              window.open(url, '_blank');
+            }
+            this.cargarElegibilidad(grupoIdReg);
           });
         },
         error: (err) => {

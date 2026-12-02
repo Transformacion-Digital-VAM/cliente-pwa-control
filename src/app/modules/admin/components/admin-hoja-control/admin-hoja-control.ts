@@ -4,6 +4,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import Swal from 'sweetalert2';
 import { GrupoService } from '../../../../core/services/grupo.service';
 import { UppercaseDirective } from '../../uppercase.directive';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-admin-hoja-control',
@@ -820,19 +821,84 @@ export class AdminHojaControl implements OnInit {
 
       this.grupoService.crearGrupo(payload).subscribe({
         next: (response) => {
+          const grupoIdGuardado = response?._id || response?.grupo?._id || payload.grupoId;
+          const cicloGuardado = payload.cicloActual || 1;
+          const asesorObj = this.asesores.find(a => String(a._id) === String(payload.asesor));
+          const asesorNombre = asesorObj ? (asesorObj.nombre || asesorObj.username || '-') : '-';
+          const fmtG = (n: number) => (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const integrantesArr = Array.isArray(payload.integrantes) ? payload.integrantes : [];
+          const totalSolicitadoGrupo = integrantesArr.reduce((s: number, it: any) => s + (Number(it.montoSolicitado) || 0), 0);
+          const totalPactadoGrupo = integrantesArr.reduce((s: number, it: any) => s + (Number(it.pagoPactado) || 0), 0);
+          const filasIntegrantes = integrantesArr.map((it: any, idx: number) => `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+              <td style="padding:5px 6px;">${idx + 1}. <strong>${it.nombre || ''} ${it.apellidos || ''}</strong></td>
+              <td style="padding:5px 6px;text-align:center;">${it.tipoCredito || 'CC'}</td>
+              <td style="padding:5px 6px;text-align:right;font-family:monospace;">$${fmtG(it.montoSolicitado)}</td>
+              <td style="padding:5px 6px;text-align:center;">${it.tasaInteres ?? 0}%</td>
+              <td style="padding:5px 6px;text-align:right;font-family:monospace;font-weight:700;color:#2563eb;">$${fmtG(it.pagoPactado)}</td>
+              <td style="padding:5px 6px;text-align:right;font-family:monospace;">$${fmtG(it.st)}</td>
+            </tr>
+          `).join('');
+
+          const previewHtml = `
+            <div style="text-align:left;font-size:12px;color:#334155;line-height:1.5;margin-top:8px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <div><strong>Grupo:</strong> ${payload.nombreGrupo || '-'} (${payload.clave || 'S/C'})</div>
+                <div><strong>Asesor:</strong> ${asesorNombre}</div>
+                <div><strong>Ciclo / Estado:</strong> Ciclo ${cicloGuardado} · ${payload.estadoGrupo || 'CC'}</div>
+                <div><strong>Plazo:</strong> ${payload.plazoSemanas || 16} sem / ${payload.plazoMeses || 4} meses</div>
+                <div><strong>Visita:</strong> ${payload.diaVisita || '-'} ${payload.horaVisita || ''}</div>
+                <div><strong>1er Pago / Garantía:</strong> ${payload.fechaPrimerPago || '-'} · ${payload.porcentajeGarantia ?? 5}%</div>
+              </div>
+              <div style="max-height:210px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;">
+                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                  <thead style="background:#f1f5f9;color:#475569;text-transform:uppercase;font-size:10px;">
+                    <tr>
+                      <th style="padding:6px;text-align:left;">Integrante</th>
+                      <th style="padding:6px;text-align:center;">Tipo</th>
+                      <th style="padding:6px;text-align:right;">Monto</th>
+                      <th style="padding:6px;text-align:center;">Tasa</th>
+                      <th style="padding:6px;text-align:right;">Pactado</th>
+                      <th style="padding:6px;text-align:right;">Saldo Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>${filasIntegrantes}</tbody>
+                </table>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 2px;">
+                <span>Integrantes: <strong>${integrantesArr.length}</strong></span>
+                <span>Total Otorgado: <strong>$${fmtG(totalSolicitadoGrupo)}</strong></span>
+                <span>Total Pactado: <strong style="color:#2563eb;">$${fmtG(totalPactadoGrupo)}</strong></span>
+              </div>
+            </div>
+          `;
+
           if (response?.offline) {
             Swal.fire({
               icon: 'info',
               title: 'Guardado temporalmente',
-              text: 'Se ha guardado localmente. Se sincronizará en cuanto tengas conexión a internet.',
+              width: 680,
+              html: `<p style="font-size:13px;color:#475569;margin-bottom:6px;">Se guardó localmente y se sincronizará al recuperar conexión.</p>${previewHtml}`,
+              confirmButtonText: 'Aceptar',
               confirmButtonColor: '#3085d6'
             });
           } else {
             Swal.fire({
               icon: 'success',
-              title: '¡Éxito!',
-              text: 'Grupo guardado en el servidor correctamente.',
-              confirmButtonColor: '#3085d6'
+              title: '¡Grupo Guardado!',
+              width: 680,
+              html: `<p style="font-size:13px;color:#475569;margin-bottom:6px;">Vista previa de los datos guardados en el servidor:</p>${previewHtml}`,
+              confirmButtonText: 'Aceptar',
+              confirmButtonColor: '#3085d6',
+              showDenyButton: Boolean(grupoIdGuardado),
+              denyButtonText: 'Ver Hoja',
+              denyButtonColor: '#7c3aed'
+            }).then((resModal) => {
+              if (resModal.isDenied && grupoIdGuardado) {
+                const estadoGrupoParam = payload.estadoGrupo ? `&estadoGrupo=${encodeURIComponent(payload.estadoGrupo)}` : '';
+                const url = `${environment.apiUrl}/creditos/hoja-control/${grupoIdGuardado}/${cicloGuardado}?preview=true&llena=true&puedeDescargar=true${estadoGrupoParam}`;
+                window.open(url, '_blank');
+              }
             });
           }
           this.cargarGrupos(true);

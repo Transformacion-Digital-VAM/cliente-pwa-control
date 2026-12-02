@@ -1,29 +1,48 @@
-<div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-7xl mx-auto space-y-6">
+<div class="min-h-screen bg-white w-full">
+  <!-- Barra superior -->
+  <header class="w-full bg-[#0055FF] text-white px-4 sm:px-8 py-3.5 shadow-sm">
+    <div class="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-violet-700 via-purple-700 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <div>
-        <h1 class="text-2xl font-black tracking-tight">Clientes con Crédito Mágico</h1>
-        <p class="text-xs text-purple-100 mt-1">Directorio independiente de integrantes con Crédito Mágico (16 semanas, sin garantía)</p>
+      <!-- Izquierda: Ícono + Título -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+            Clientes con Crédito Mágico
+          </h1>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-2">
-        @if (esAdmin) {
-          <a routerLink="/magicos-registro" class="px-4 py-2.5 bg-white text-purple-700 hover:bg-purple-50 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm transition">
-            + Nuevo Mágico
-          </a>
-        }
-        <a routerLink="/magicos-hoja" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition">
-          Ver Hojas por Grupo
+
+      <!-- Derecha: Acciones -->
+      <!-- <div class="flex items-center gap-2">
+        <a routerLink="/magicos-hoja"
+          class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+          Hojas por Grupo
         </a>
-      </div>
+        @if (esAdmin) {
+        <a routerLink="/magicos-registro"
+          class="px-3 py-1.5 rounded-lg bg-white text-[#0055FF] hover:bg-blue-50 text-xs font-bold transition">
+          + Registrar Mágicos
+        </a>
+        }
+      </div> -->
+
     </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="w-full px-4 sm:px-8 py-6 space-y-5">
 
     <!-- KPIs -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <span class="text-[11px] font-black text-slate-400 uppercase tracking-wider block">Créditos Mostrados</span>
-        <span class="text-2xl font-black text-slate-800 mt-1 block">{{ creditosFiltrados.length }}</span>
+        <span class="text-2xl font-black text-slate-800 mt-1 block">{{ totalCreditos }}</span>
       </div>
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <span class="text-[11px] font-black text-slate-400 uppercase tracking-wider block">Monto Otorgado</span>
@@ -33,129 +52,253 @@
         <span class="text-[11px] font-black text-slate-400 uppercase tracking-wider block">Saldo Pendiente</span>
         <span class="text-2xl font-black text-rose-600 font-mono mt-1 block">$ {{ totalSaldoPendiente | number:'1.2-2' }}</span>
       </div>
-    </div>
+    </div> -->
 
     <!-- Filtros -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div>
-        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Buscar</label>
-        <input type="text" [(ngModel)]="terminoBusqueda" placeholder="Integrante, grupo o clave..."
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-purple-600">
-      </div>
-      <div>
-        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Asesor</label>
-        <select [(ngModel)]="filtroAsesor"
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-purple-600">
-          <option value="todos">Todos los asesores</option>
-          @for (a of asesores; track a._id) {
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+
+        <!-- Buscar cliente -->
+        <div class="xl:col-span-2">
+          <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Buscar
+            cliente</label>
+          <input type="text" [(ngModel)]="terminoBusqueda" placeholder="Nombre del integrante..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition">
+        </div>
+
+        <!-- Coordinación -->
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Coordinación</label>
+          <select [(ngModel)]="filtroCoordinacion" (change)="onCoordinacionChange()"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition">
+            <option value="todas">Todas</option>
+            @for (coord of coordinaciones; track coord._id) {
+            <option [value]="coord._id">{{ coord.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Asesor -->
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Asesor</label>
+          <select [(ngModel)]="filtroAsesor" (change)="onAsesorChange()"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition">
+            <option value="todos">Todos los asesores</option>
+            @for (a of asesoresFiltrados; track a._id) {
             <option [value]="a._id">{{ a.nombre || a.username }}</option>
-          }
-        </select>
-      </div>
-      <div>
-        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Campaña</label>
-        <select [(ngModel)]="filtroCampana"
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-purple-600">
-          <option value="">Todas las campañas</option>
-          @for (camp of campanasDisponibles; track camp) {
-            <option [value]="camp">{{ camp }}</option>
-          }
-        </select>
-      </div>
-      <div>
-        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Estado</label>
-        <select [(ngModel)]="filtroEstado"
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-purple-600">
-          <option value="Activo">Activos</option>
-          <option value="Liquidado">Liquidados</option>
-          <option value="Cancelado">Cancelados</option>
-          <option value="todos">Todos</option>
-        </select>
+            }
+          </select>
+        </div>
+
+        <!-- Grupo -->
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Grupo</label>
+          <select [(ngModel)]="filtroGrupo"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition">
+            <option value="todos">Todos los grupos</option>
+            @for (g of gruposDisponibles; track g._id) {
+            <option [value]="g._id">{{ g.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Estado -->
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Estado</label>
+          <select [(ngModel)]="filtroEstado"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition">
+            <option value="Activo">Activos</option>
+            <option value="Liquidado">Liquidados</option>
+            <option value="Cancelado">Cancelados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
+
       </div>
     </div>
 
-    <!-- Tabla -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-      @if (cargando) {
-        <div class="p-10 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Cargando créditos mágicos...</div>
-      } @else {
+    <!-- Contenido agrupado -->
+    @if (cargando) {
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-12 text-center">
+      <div class="text-xs font-black text-slate-400 uppercase tracking-wider">Cargando créditos mágicos...</div>
+    </div>
+    } @else {
+
+    @if (creditosPorGrupo.length === 0) {
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-12 text-center">
+      <div class="text-xs font-black text-slate-400 uppercase tracking-wider">
+        No se encontraron créditos mágicos con los filtros seleccionados.
+      </div>
+    </div>
+    }
+
+    @for (grupo of creditosPorGrupo; track grupo.grupoId) {
+    <!-- Bloque por grupo -->
+    <div class="rounded-2xl border shadow-sm overflow-hidden transition-all"
+      [ngClass]="isExpanded(grupo.grupoId) ? 'border-blue-300' : 'border-slate-200'">
+
+      <!-- Cabecera del grupo (clickeable para colapsar/expandir) -->
+      <button type="button" (click)="toggleGrupo(grupo.grupoId)"
+        class="w-full text-left px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition focus:outline-none"
+        [ngClass]="isExpanded(grupo.grupoId)
+            ? 'bg-blue-600 text-white'
+            : 'bg-slate-50 hover:bg-blue-50 text-slate-800'">
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Ícono grupo -->
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition"
+            [ngClass]="isExpanded(grupo.grupoId) ? 'bg-white/20' : 'bg-[#0055FF]'">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+            </svg>
+          </div>
+
+          <!-- Nombre y clave -->
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-black">{{ grupo.grupoNombre }}</span>
+            @if (grupo.grupoClave) {
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded transition"
+              [ngClass]="isExpanded(grupo.grupoId) ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'">
+              {{ grupo.grupoClave }}
+            </span>
+            }
+          </div>
+
+          <!-- Asesor -->
+          <span class="text-xs" [ngClass]="isExpanded(grupo.grupoId) ? 'text-blue-100' : 'text-slate-500'">
+            · Asesor: <strong [ngClass]="isExpanded(grupo.grupoId) ? 'text-white' : 'text-slate-700'">{{ grupo.asesor
+              }}</strong>
+          </span>
+
+          <!-- Contador de integrantes -->
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full transition"
+            [ngClass]="isExpanded(grupo.grupoId) ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'">
+            {{ grupo.creditos.length }} {{ grupo.creditos.length === 1 ? 'integrante' : 'integrantes' }}
+          </span>
+        </div>
+
+        <!-- Derecha: botones de acción + chevron -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Botones: se detiene la propagación para no alternar el colapso -->
+          <!-- <button type="button" (click)="router.navigate(['/magicos-hoja', grupo.grupoId]); $event.stopPropagation()"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition" [ngClass]="isExpanded(grupo.grupoId)
+                ? 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+                : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'">
+            Hoja
+          </button> -->
+          <button type="button" (click)="abrirHojaHtmlGrupo(grupo.grupoId, 'preview', $event)"
+            title="Ver hoja en vista previa"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1" [ngClass]="isExpanded(grupo.grupoId)
+                ? 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'">
+            <svg class="w-3.5 h-3.5" [ngClass]="isExpanded(grupo.grupoId) ? 'text-blue-100' : 'text-purple-600'"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            Vista Previa
+          </button>
+          @if (puedeImprimir) {
+          <button type="button" (click)="abrirHojaHtmlGrupo(grupo.grupoId, 'imprimir', $event)"
+            title="Imprimir hoja de control"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1" [ngClass]="isExpanded(grupo.grupoId)
+                ? 'bg-white text-blue-700 hover:bg-blue-50 border-white'
+                : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'">
+            <svg class="w-3.5 h-3.5" [ngClass]="isExpanded(grupo.grupoId) ? 'text-blue-700' : 'text-purple-600'"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+            </svg>
+            Imprimir
+          </button>
+          }
+
+          <!-- Chevron indicador -->
+          <svg class="w-4 h-4 transition-transform duration-200 ml-1"
+            [ngClass]="isExpanded(grupo.grupoId) ? 'rotate-180 text-white' : 'text-slate-400'" fill="none"
+            stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </div>
+
+      </button>
+
+      <!-- Tabla de integrantes: solo visible si expandido -->
+      @if (isExpanded(grupo.grupoId)) {
+      <div class="overflow-x-auto border-t border-slate-200">
         <table class="w-full text-left border-collapse">
-          <thead class="bg-slate-100 border-b border-slate-200 text-[11px] font-black text-slate-600 uppercase tracking-wider">
+          <thead
+            class="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
             <tr>
-              <th class="px-4 py-3.5">Integrante</th>
-              <th class="px-4 py-3.5">Grupo / Día Pago</th>
-              <th class="px-4 py-3.5">Campaña</th>
-              <th class="px-4 py-3.5 text-center">Avance</th>
-              <th class="px-4 py-3.5 text-right">Monto</th>
-              <th class="px-4 py-3.5 text-right">Pactado</th>
-              <th class="px-4 py-3.5 text-right">Saldo Pendiente</th>
-              <th class="px-4 py-3.5 text-center">Estado</th>
-              <th class="px-4 py-3.5 text-center">Acciones</th>
+              <th class="px-4 py-3">Integrante</th>
+              <th class="px-4 py-3">Campaña</th>
+              <th class="px-4 py-3 text-center">Avance</th>
+              <th class="px-4 py-3 text-right">Monto</th>
+              <th class="px-4 py-3 text-right">Pactado</th>
+              <th class="px-4 py-3 text-right">Pagado</th>
+              <th class="px-4 py-3 text-right">Saldo Pendiente</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+              <th class="px-4 py-3 text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200 text-sm">
-            @for (c of creditosFiltrados; track c._id) {
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3">
-                  <p class="font-bold text-slate-800">{{ c.miembro?.nombre }} {{ c.miembro?.apellidos }}</p>
-                  <span class="text-[10px] font-bold uppercase text-slate-400">{{ c.miembro?.rol || 'INTEGRANTE' }}</span>
-                </td>
-                <td class="px-4 py-3">
-                  <p class="font-bold text-slate-700">{{ c.grupo?.nombre || '-' }}</p>
-                  <p class="text-[11px] text-slate-500">{{ c.diaPago }} · {{ c.horaVisita || '-' }}</p>
-                </td>
-                <td class="px-4 py-3">
-                  <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-xs font-bold">{{ c.campanaClave }}</span>
-                </td>
-                <td class="px-4 py-3 text-center font-bold text-slate-700">
-                  Sem {{ c.semanaActual || 1 }} / {{ c.semanas || 16 }}
-                </td>
-                <td class="px-4 py-3 text-right font-mono font-bold text-slate-800">$ {{ c.montoSolicitado | number:'1.2-2' }}</td>
-                <td class="px-4 py-3 text-right font-mono font-bold text-purple-700">$ {{ c.pagoPactado | number:'1.2-2' }}</td>
-                <td class="px-4 py-3 text-right font-mono font-black text-rose-600">$ {{ c.saldoPendiente | number:'1.2-2' }}</td>
-                <td class="px-4 py-3 text-center">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase"
-                    [ngClass]="{
-                      'bg-emerald-100 text-emerald-700': c.estado === 'Activo',
-                      'bg-blue-100 text-blue-700': c.estado === 'Liquidado',
-                      'bg-slate-200 text-slate-600': c.estado === 'Cancelado'
-                    }">
-                    {{ c.estado }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-center">
-                  <div class="flex items-center justify-center gap-1.5">
-                    <button type="button" (click)="verHojaGrupo(c)"
-                      title="Ver hoja interactiva de grupo"
-                      class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold border border-purple-200 transition">
-                      Hoja
-                    </button>
-                    <button type="button" (click)="abrirHojaHtml(c, $event)"
-                      title="Abrir vista previa HTML de la Hoja de Control"
-                      class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-300 transition flex items-center gap-1">
-                      <svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                      HTML
-                    </button>
-                    @if (esAdmin && c.estado === 'Activo') {
-                      <button type="button" (click)="cancelarCredito(c)"
-                        class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold border border-rose-200 transition">
-                        Cancelar
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="9" class="px-4 py-10 text-center text-xs font-bold text-slate-400 uppercase">
-                  No se encontraron Créditos Mágicos con los filtros seleccionados.
-                </td>
-              </tr>
+          <tbody class="divide-y divide-slate-100 text-sm bg-white">
+            @for (c of grupo.creditos; track c._id) {
+            <tr class="hover:bg-blue-50/40 transition">
+              <td class="px-4 py-3">
+                <p class="font-bold text-slate-800">{{ c.miembro?.nombre }} {{ c.miembro?.apellidos }}</p>
+                <span class="text-[10px] font-bold uppercase text-slate-400">{{ c.miembro?.rol || 'INTEGRANTE' }}</span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-xs font-bold">{{ c.campanaClave
+                  }}</span>
+              </td>
+              <td class="px-4 py-3 text-center font-bold text-slate-700">
+                Sem {{ c.semanaActual || 1 }} / {{ c.semanas || 16 }}
+              </td>
+              <td class="px-4 py-3 text-right font-mono font-bold text-slate-800">
+                $ {{ c.montoSolicitado | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right font-mono font-bold text-purple-700">
+                $ {{ c.pagoPactado | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right font-mono font-bold text-blue-600">
+                $ {{ (c.totalPagado || 0) | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right font-mono font-black text-rose-600">
+                $ {{ c.saldoPendiente | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-center">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase" [ngClass]="{
+                    'bg-emerald-100 text-emerald-700': c.estado === 'Activo',
+                    'bg-blue-100 text-blue-700': c.estado === 'Liquidado',
+                    'bg-slate-200 text-slate-600': c.estado === 'Cancelado'
+                  }">
+                  {{ c.estado }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                  @if (esAdmin && c.estado === 'Activo') {
+                  <button type="button" (click)="cancelarCredito(c)"
+                    class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold border border-rose-200 transition">
+                    Cancelar
+                  </button>
+                  }
+                </div>
+              </td>
+            </tr>
             }
           </tbody>
         </table>
-      }
-    </div>
-  </div>
-</div>
+      </div>
+      } <!-- fin @if isExpanded -->
 
+    </div>
+    }
+    }
+
+  </main>
+</div>

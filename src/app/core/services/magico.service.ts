@@ -101,11 +101,15 @@ export class MagicoService {
     );
   }
 
-  getHojaControlMagicosUrl(grupoId: string, params?: { incluirLiquidados?: boolean; tipo?: string }): string {
+  getHojaControlMagicosUrl(
+    grupoId: string,
+    params?: { incluirLiquidados?: boolean; tipo?: string; modo?: 'preview' | 'imprimir' }
+  ): string {
     let url = `${this.apiUrl}/hoja-control/${grupoId}`;
     const queryParts: string[] = [];
     if (params?.incluirLiquidados) queryParts.push('incluirLiquidados=true');
     if (params?.tipo) queryParts.push(`tipo=${encodeURIComponent(params.tipo)}`);
+    if (params?.modo) queryParts.push(`modo=${encodeURIComponent(params.modo)}`);
     if (queryParts.length > 0) {
       url += `?${queryParts.join('&')}`;
     }
