@@ -241,7 +241,7 @@
               <th class="px-4 py-3 text-right">Pagado</th>
               <th class="px-4 py-3 text-right">Saldo Pendiente</th>
               <th class="px-4 py-3 text-center">Estado</th>
-              <th class="px-4 py-3 text-center">Acciones</th>
+              <!-- <th class="px-4 py-3 text-center">Acciones</th> -->
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-sm bg-white">
@@ -279,7 +279,7 @@
                   {{ c.estado }}
                 </span>
               </td>
-              <td class="px-4 py-3 text-center">
+              <!-- <td class="px-4 py-3 text-center">
                 <div class="flex items-center justify-center gap-1.5">
                   @if (esAdmin && c.estado === 'Activo') {
                   <button type="button" (click)="cancelarCredito(c)"
@@ -288,7 +288,7 @@
                   </button>
                   }
                 </div>
-              </td>
+              </td> -->
             </tr>
             }
           </tbody>
