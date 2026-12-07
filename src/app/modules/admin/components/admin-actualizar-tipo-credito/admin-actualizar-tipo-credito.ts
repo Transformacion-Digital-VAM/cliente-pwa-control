@@ -276,7 +276,7 @@ export class AdminActualizarTipoCredito implements OnInit {
 
           <div class="mt-2">
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nota adicional (opcional)</label>
-            <input id="swal-notas-act" type="text" placeholder="Ej. El saldo remanente se incluyó en nuevo crédito..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100">
+            <input id="swal-notas-act" type="text" placeholder="Ej. El saldo pendiente se incluyó en nuevo crédito..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100">
           </div>
           
           <p class="text-[11px] text-slate-500 mt-2 italic">
@@ -300,8 +300,8 @@ export class AdminActualizarTipoCredito implements OnInit {
     }).then((result) => {
       if (result.isConfirmed && result.value) {
         const { motivo, notas } = result.value;
-        const justificacion = motivo === 'CAMBIO_CICLO' 
-          ? 'Cancelación por Cambio de Ciclo' 
+        const justificacion = motivo === 'CAMBIO_CICLO'
+          ? 'Cancelación por Cambio de Ciclo'
           : (motivo === 'CANCELACION_REFILL' ? 'Cancelación por Refill' : 'Ajuste Justificado');
 
         Swal.fire({

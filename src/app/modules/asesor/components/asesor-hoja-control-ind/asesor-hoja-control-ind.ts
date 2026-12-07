@@ -3,11 +3,18 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { environment } from '../../../../../environments/environment';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { ClienteService } from '../../../../core/services/cliente.service';
+import { GrupoService } from '../../../../core/services/grupo.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LocationService } from '../../../../core/services/location.service';
+import {
+  obtenerSiglasRecibo,
+  extraerSoloDigitosRecibo,
+  formatearReciboConSiglas
+} from '../../../../core/utils/recibo-siglas.util';
 
 @Component({
   selector: 'app-asesor-hoja-control-ind',
@@ -27,6 +34,9 @@ export class AsesorHojaControlInd implements OnInit {
   asesorName: string = '';
   esCoordinador: boolean = false;
   hoyStr: string = '';
+  siglasRecibo: string = '';
+  coordinacionesList: any[] = [];
+  userCoordinacion: any = null;
 
   // Modal de Vista Previa (Solo Lectura)
   previewUrl: string | null = null;
@@ -38,6 +48,7 @@ export class AsesorHojaControlInd implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private clienteService: ClienteService,
+    private grupoService: GrupoService,
     private cdr: ChangeDetectorRef,
     private authService: AuthService,
     private locationService: LocationService,
@@ -54,6 +65,8 @@ export class AsesorHojaControlInd implements OnInit {
         try {
           const userObj = JSON.parse(userStr);
           this.asesorName = userObj.nombre || userObj.username || 'Asesor';
+          this.userCoordinacion = userObj.coordinacion || null;
+          this.siglasRecibo = obtenerSiglasRecibo(this.userCoordinacion, this.coordinacionesList);
           const role = (userObj.role || '').toString().toLowerCase().trim();
           this.esCoordinador = ['coordinador', 'admin', 'master', 'superadmin'].includes(role);
         } catch (e) {
@@ -77,9 +90,11 @@ export class AsesorHojaControlInd implements OnInit {
 
     forkJoin({
       cliente: this.clienteService.getClientePorId(this.clienteId),
-      creditosData: this.clienteService.getCreditosCliente(this.clienteId)
+      creditosData: this.clienteService.getCreditosCliente(this.clienteId),
+      coordinaciones: this.grupoService.getCoordinaciones().pipe(catchError(() => of([])))
     }).subscribe({
       next: (res: any) => {
+        this.coordinacionesList = Array.isArray(res.coordinaciones) ? res.coordinaciones : [];
         this.cliente = res.cliente;
         if (!this.cliente) {
           this.error = 'Cliente no encontrado.';
@@ -87,6 +102,7 @@ export class AsesorHojaControlInd implements OnInit {
           this.cdr.detectChanges();
           return;
         }
+        this.actualizarSiglasRecibo();
 
         const arrCreditos = res.creditosData?.creditos || res.creditosData || [];
         const todosCreditos = Array.isArray(arrCreditos) ? arrCreditos : [];
@@ -122,6 +138,7 @@ export class AsesorHojaControlInd implements OnInit {
               this.cdr.detectChanges();
               return;
             }
+            this.actualizarSiglasRecibo();
             this.clienteService.getCreditos().subscribe({
               next: (creditosData) => {
                 const arrCreditos = creditosData?.creditos || creditosData || [];
@@ -160,6 +177,13 @@ export class AsesorHojaControlInd implements OnInit {
     });
   }
 
+  actualizarSiglasRecibo(): void {
+    this.siglasRecibo =
+      obtenerSiglasRecibo(this.cliente?.coordinacion, this.coordinacionesList) ||
+      obtenerSiglasRecibo(this.cliente?.asesor?.coordinacion, this.coordinacionesList) ||
+      obtenerSiglasRecibo(this.userCoordinacion, this.coordinacionesList);
+  }
+
   /** Consolida pagos que pertenecen a la misma transacción física (mismo recibo y fecha) */
   consolidarPagos(pagos: any[] = []): any[] {
     if (!pagos || pagos.length === 0) return [];
@@ -173,13 +197,17 @@ export class AsesorHojaControlInd implements OnInit {
       visitados.add(i);
 
       const fecha1 = p1.fechaPago ? new Date(p1.fechaPago) : null;
-      const recibo1 = p1.numeroRecibo ? Number(p1.numeroRecibo) : null;
+      const recibo1 = p1.numeroRecibo !== undefined && p1.numeroRecibo !== null && String(p1.numeroRecibo).trim() !== ''
+        ? String(p1.numeroRecibo).trim()
+        : null;
 
-      if (recibo1 && recibo1 > 0 && fecha1) {
+      if (recibo1 && fecha1) {
         for (let j = i + 1; j < pagos.length; j++) {
           if (visitados.has(j)) continue;
           const p2 = pagos[j];
-          const recibo2 = p2.numeroRecibo ? Number(p2.numeroRecibo) : null;
+          const recibo2 = p2.numeroRecibo !== undefined && p2.numeroRecibo !== null && String(p2.numeroRecibo).trim() !== ''
+            ? String(p2.numeroRecibo).trim()
+            : null;
           const fecha2 = p2.fechaPago ? new Date(p2.fechaPago) : null;
 
           if (recibo1 === recibo2 && fecha2) {
@@ -504,9 +532,11 @@ export class AsesorHojaControlInd implements OnInit {
 
           <div class="flex items-center space-x-3 bg-slate-50 p-2 rounded-lg border border-slate-100">
             <span class="text-xs font-bold text-slate-500 uppercase tracking-widest w-24 text-right">No. Recibo <span class="text-red-500">*</span></span>
-            <div class="relative flex-1">
-              <span class="absolute left-3 top-2.5 text-slate-400 font-bold">#</span>
-              <input type="number" id="numeroRecibo" class="w-full border-slate-300 focus:ring-blue-500 rounded-lg font-bold pl-7 pr-3 py-2" placeholder="000" min="1" required>
+            <div class="flex items-center flex-1 bg-white border border-slate-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
+              ${this.siglasRecibo
+          ? `<span class="px-2.5 py-2 bg-indigo-100 text-indigo-800 font-black text-xs select-none whitespace-nowrap border-r border-indigo-200">${this.siglasRecibo}</span>`
+          : `<span class="pl-3 text-slate-400 font-bold">#</span>`}
+              <input type="text" inputmode="numeric" pattern="[0-9]*" id="numeroRecibo" class="w-full border-0 focus:ring-0 font-bold px-2.5 py-2 outline-none" placeholder="Ej. 222222" required>
             </div>
           </div>
 
@@ -560,6 +590,12 @@ export class AsesorHojaControlInd implements OnInit {
       didOpen: () => {
         const selectEl = document.getElementById('conceptoPagoSelect') as HTMLSelectElement;
         const inputEf = document.getElementById('montoEfectivo') as HTMLInputElement;
+        const inputRecibo = document.getElementById('numeroRecibo') as HTMLInputElement;
+        if (inputRecibo) {
+          inputRecibo.addEventListener('input', () => {
+            inputRecibo.value = inputRecibo.value.replace(/\D/g, '');
+          });
+        }
         if (selectEl && inputEf) {
           selectEl.addEventListener('change', () => {
             const selectedOpt = selectEl.options[selectEl.selectedIndex];
@@ -571,7 +607,9 @@ export class AsesorHojaControlInd implements OnInit {
         }
       },
       preConfirm: () => {
-        const valRecibo = parseInt((document.getElementById('numeroRecibo') as HTMLInputElement).value) || 0;
+        const rawRecibo = (document.getElementById('numeroRecibo') as HTMLInputElement).value || '';
+        const soloDigitosRecibo = extraerSoloDigitosRecibo(rawRecibo, this.siglasRecibo);
+        const valRecibo = formatearReciboConSiglas(soloDigitosRecibo, this.siglasRecibo);
         const valEf = parseFloat((document.getElementById('montoEfectivo') as HTMLInputElement).value) || 0;
         const valTr = parseFloat((document.getElementById('montoTransferencia') as HTMLInputElement).value) || 0;
         const valDe = parseFloat((document.getElementById('montoDeposito') as HTMLInputElement).value) || 0;
@@ -579,8 +617,8 @@ export class AsesorHojaControlInd implements OnInit {
         const chkGarantia = document.getElementById('aplicaGarantia') as HTMLInputElement;
         const aplicaGarantia = chkGarantia ? chkGarantia.checked : false;
 
-        if (valRecibo <= 0) {
-          Swal.showValidationMessage('Ingresa un número de recibo válido');
+        if (!soloDigitosRecibo || !valRecibo) {
+          Swal.showValidationMessage('Ingresa un número de recibo válido (solo números)');
           return false;
         }
 

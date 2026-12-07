@@ -11,6 +11,11 @@ import Swal from 'sweetalert2';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LocationService } from '../../../../core/services/location.service';
 import { environment } from '../../../../../environments/environment';
+import {
+  obtenerSiglasRecibo,
+  extraerSoloDigitosRecibo,
+  formatearReciboConSiglas
+} from '../../../../core/utils/recibo-siglas.util';
 
 // Tipo para las pestañas
 type TabTipo = 'COMUNAL_REFIL' | 'MAGICO';
@@ -42,6 +47,9 @@ export class AsesorHojaControl implements OnInit {
   showPagosModal: boolean = false;
   currentTab: TabTipo = 'COMUNAL_REFIL';
   numeroRecibos: any = { COMUNAL_REFIL: '', MAGICO: '' };
+  siglasRecibo: string = '';
+  coordinacionesList: any[] = [];
+  userCoordinacion: any = null;
   todosLosCreditos: any[] = [];
   creditosMagicosGrupo: any[] = [];
   miembrosFiltradosList: any[] = [];
@@ -85,6 +93,8 @@ export class AsesorHojaControl implements OnInit {
         try {
           const userObj = JSON.parse(userStr);
           this.asesorName = userObj.username || 'Asesor';
+          this.userCoordinacion = userObj.coordinacion || null;
+          this.siglasRecibo = obtenerSiglasRecibo(this.userCoordinacion, this.coordinacionesList);
           const role = (userObj.role || '').toString().toLowerCase().trim();
           this.esCoordinador = ['coordinador', 'admin', 'master', 'superadmin'].includes(role);
         } catch (e) {
@@ -322,9 +332,14 @@ export class AsesorHojaControl implements OnInit {
   // --- DATA FETCHING ---
   cargarDatosGrupo(id: string): void {
     const forceRefresh = this.esCoordinador || (typeof navigator !== 'undefined' && navigator.onLine);
-    this.grupoService.getGrupos(forceRefresh).subscribe({
-      next: (grupos: any[]) => {
-        this.grupo = (grupos || []).find(g => String(g._id) === String(id));
+    forkJoin({
+      grupos: this.grupoService.getGrupos(forceRefresh).pipe(catchError(() => of([]))),
+      coordinaciones: this.grupoService.getCoordinaciones(forceRefresh).pipe(catchError(() => of([])))
+    }).subscribe({
+      next: ({ grupos, coordinaciones }: any) => {
+        this.coordinacionesList = Array.isArray(coordinaciones) ? coordinaciones : [];
+        this.grupo = (grupos || []).find((g: any) => String(g._id) === String(id));
+        this.actualizarSiglasRecibo();
         this.cdr.detectChanges();
       },
       error: (err) => console.error('Error al obtener grupos:', err)
@@ -594,8 +609,9 @@ export class AsesorHojaControl implements OnInit {
         m.folioHoy = ultimoPago.numeroRecibo || 'Sin Folio';
 
         const tipo = m.tipoCredito?.toUpperCase();
-        if ((tipo === 'CC' || tipo === 'R' || tipo === '8S' || tipo === '16S') && !this.numeroRecibos['COMUNAL_REFIL']) this.numeroRecibos['COMUNAL_REFIL'] = ultimoPago.numeroRecibo || '';
-        if (tipo === 'MAGICO' && !this.numeroRecibos['MAGICO']) this.numeroRecibos['MAGICO'] = ultimoPago.numeroRecibo || '';
+        const folioDigitos = extraerSoloDigitosRecibo(ultimoPago.numeroRecibo, this.siglasRecibo);
+        if ((tipo === 'CC' || tipo === 'R' || tipo === '8S' || tipo === '16S') && !this.numeroRecibos['COMUNAL_REFIL']) this.numeroRecibos['COMUNAL_REFIL'] = folioDigitos;
+        if (tipo === 'MAGICO' && !this.numeroRecibos['MAGICO']) this.numeroRecibos['MAGICO'] = folioDigitos;
       } else {
         m.folioHoy = null;
       }
@@ -690,6 +706,29 @@ export class AsesorHojaControl implements OnInit {
   }
 
   // --- FORM HANDLERS ---
+  actualizarSiglasRecibo(): void {
+    const siglas =
+      obtenerSiglasRecibo(this.grupo?.coordinacion, this.coordinacionesList) ||
+      obtenerSiglasRecibo(this.grupo?.asesor?.coordinacion, this.coordinacionesList) ||
+      obtenerSiglasRecibo(this.userCoordinacion, this.coordinacionesList);
+    this.siglasRecibo = siglas;
+    // Asegurar que los inputs mantengan únicamente dígitos si ya venían precargados con prefijo
+    if (this.numeroRecibos['COMUNAL_REFIL']) {
+      this.numeroRecibos['COMUNAL_REFIL'] = extraerSoloDigitosRecibo(this.numeroRecibos['COMUNAL_REFIL'], this.siglasRecibo);
+    }
+    if (this.numeroRecibos['MAGICO']) {
+      this.numeroRecibos['MAGICO'] = extraerSoloDigitosRecibo(this.numeroRecibos['MAGICO'], this.siglasRecibo);
+    }
+  }
+
+  onNumeroReciboChange(valor: string): void {
+    this.numeroRecibos[this.currentTab] = extraerSoloDigitosRecibo(valor, this.siglasRecibo);
+  }
+
+  getFolioCompletoActual(): string {
+    return formatearReciboConSiglas(this.numeroRecibos[this.currentTab], this.siglasRecibo);
+  }
+
   onPagoChange(): void {
     this.cdr.detectChanges();
   }
@@ -771,7 +810,7 @@ export class AsesorHojaControl implements OnInit {
       fechaPago: p.fecha,
       pagoSolidario: tipo === 'solidario',
       metodoPago: tipo === 'normal' ? p.metodoPago : p.metodoSolidario,
-      numeroRecibo: this.numeroRecibos[this.currentTab],
+      numeroRecibo: this.getFolioCompletoActual(),
       ...(coords ? { ubicacion: coords } : {})
     };
 
@@ -830,16 +869,18 @@ export class AsesorHojaControl implements OnInit {
       transferencia: Number(p.transferenciaAhorro) || 0,
       deposito: Number(p.depositoAhorro) || 0,
       tarjeta: Number(p.tarjetaAhorro) || 0,
-      numeroRecibo: this.numeroRecibos[this.currentTab],
+      numeroRecibo: this.getFolioCompletoActual(),
       ...(coords ? { ubicacion: coords } : {})
     };
   }
 
   // --- SUBMIT HANDLING ---
   guardarPagos(): void {
-    const numRecibo = String(this.numeroRecibos[this.currentTab]).trim();
-    if (!numRecibo) {
-      Swal.fire('Atención', 'El número de recibo es obligatorio para guardar los datos.', 'warning');
+    const soloDigitos = extraerSoloDigitosRecibo(this.numeroRecibos[this.currentTab], this.siglasRecibo);
+    this.numeroRecibos[this.currentTab] = soloDigitos;
+    const numRecibo = this.getFolioCompletoActual();
+    if (!soloDigitos || !numRecibo) {
+      Swal.fire('Atención', 'El número de recibo es obligatorio para guardar los datos (ingresa solo los números).', 'warning');
       return;
     }
 
@@ -850,7 +891,7 @@ export class AsesorHojaControl implements OnInit {
     for (const m of this.todosLosMiembros) {
       if (m.pagosHistoricos) {
         for (const pago of m.pagosHistoricos) {
-          if (pago.numeroRecibo === numRecibo) {
+          if (String(pago.numeroRecibo || '').trim() === numRecibo) {
             const esMismoDia = pago.fechaPago && pago.fechaPago.startsWith(todayStr);
             let esMismoTipo = false;
             if (this.currentTab === 'COMUNAL_REFIL' && (m.tipoCredito === 'CC' || m.tipoCredito === '8S' || m.tipoCredito === 'R' || m.tipoCredito === '16S')) esMismoTipo = true;
@@ -1031,7 +1072,7 @@ export class AsesorHojaControl implements OnInit {
             efectivoSolidario: Number(p.montoRecuperacion) || 0,
             fechaPago: p.fecha,
             metodoPago: 'EFECTIVO',
-            numeroRecibo: this.numeroRecibos[this.currentTab],
+            numeroRecibo: this.getFolioCompletoActual(),
             recuperacionSolidario: true,
             pagoSolidario: false,
             miembro: miembroActual._id,

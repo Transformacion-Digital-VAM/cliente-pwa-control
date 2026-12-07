@@ -40,7 +40,8 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h4 class="font-bold text-slate-800 text-sm">{{ grupo.nombre }}</h4>
             @if (grupo.validada) {
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-700 border border-emerald-200">
+            <span
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-700 border border-emerald-200">
               <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
@@ -59,7 +60,7 @@
           <p class="text-[10px] text-slate-400 font-bold uppercase">Ciclo/Semana</p>
           <p class="text-blue-600 font-black italic text-sm">{{ cicloGrupo }}/{{ semanaActualGrupo }}</p>
         </div>
-        
+
       </div>
     </div>
 
@@ -81,10 +82,20 @@
     <!-- NÚMERO DE RECIBO -->
     <div class="px-1 mb-4 flex items-center space-x-2 animate-in fade-in zoom-in duration-300">
       <div class="bg-indigo-50 border border-indigo-100 p-2 rounded-xl flex-1 flex items-center shadow-inner">
-        <label class="text-[10px] font-black text-indigo-500 uppercase tracking-wider mr-3 whitespace-nowrap">N° Recibo <span class="text-indigo-400">({{ currentTab | slice:0:3 }})</span></label>
-        <input type="text" [(ngModel)]="numeroRecibos[currentTab]" 
-          class="w-full bg-white border-0 rounded py-1.5 px-2 text-sm font-black text-indigo-700 outline-none focus:ring-2 focus:ring-indigo-300 shadow-sm"
-          placeholder="Ej. 12345">
+        <label class="text-[10px] font-black text-indigo-500 uppercase tracking-wider mr-3 whitespace-nowrap">N° Recibo
+          <span class="text-indigo-400">({{ currentTab | slice:0:3 }})</span></label>
+        <div
+          class="flex items-center flex-1 bg-white rounded overflow-hidden shadow-sm focus-within:ring-2 focus-within:ring-indigo-300">
+          @if (siglasRecibo) {
+          <span
+            class="px-2.5 py-1.5 bg-indigo-100 text-indigo-800 font-black text-sm select-none whitespace-nowrap border-r border-indigo-200">{{
+            siglasRecibo }}</span>
+          }
+          <input type="text" inputmode="numeric" pattern="[0-9]*" [ngModel]="numeroRecibos[currentTab]"
+            (ngModelChange)="onNumeroReciboChange($event)"
+            class="w-full bg-white border-0 py-1.5 px-2 text-sm font-black text-indigo-700 outline-none"
+            placeholder="Ej. 222222">
+        </div>
       </div>
     </div>
 
@@ -100,32 +111,31 @@
         </div>
         <div>
           <p class="text-[9px] text-blue-600 font-black uppercase">Visita</p>
-          <p class="text-slate-700 font-bold text-xs">{{ grupo.diaVisita || grupo.diaPago || '-' }} - {{ grupo.horaVisita || '-' }}</p>
+          <p class="text-slate-700 font-bold text-xs">{{ grupo.diaVisita || grupo.diaPago || '-' }} - {{
+            grupo.horaVisita || '-' }}</p>
         </div>
       </div>
       <div class="flex gap-2 flex-wrap justify-end">
         @if (esCoordinador) {
-        <button
-          type="button"
-          (click)="toggleValidacionGrupo()"
-          [ngClass]="grupo.validada
+        <button type="button" (click)="toggleValidacionGrupo()" [ngClass]="grupo.validada
             ? 'bg-emerald-600 text-white hover:bg-emerald-700 border-emerald-600'
             : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200'"
           class="px-3 py-2 rounded-lg font-bold text-xs shadow-sm border transition flex items-center gap-1.5 active:scale-95">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
           </svg>
           <span>{{ grupo.validada ? 'Validado' : 'Validar' }}</span>
         </button>
         }
-        <button
-          type="button"
+        <button type="button"
           class="bg-purple-600 text-white px-3 py-2 rounded-lg font-bold text-xs shadow-sm hover:bg-purple-700 transition flex items-center gap-1.5 active:scale-95"
-          (click)="vistaPreviaGrupo()"
-          title="Vista previa solo lectura">
+          (click)="vistaPreviaGrupo()" title="Vista previa solo lectura">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
           </svg>
           <span>Hoja</span>
         </button>
@@ -175,8 +185,8 @@
 
         <!-- MEMBER HEADER (Clickable to expand) -->
         <div class="px-4 py-3 flex justify-between items-center cursor-pointer active:bg-slate-50 transition-colors"
-          (click)="!miembro.yaPagoHoy && (miembro.creditoPendiente > 0) && togglePagoForm(miembro._id)" [class.bg-blue-50]="expandedMiembroId === miembro._id"
-          [class.bg-slate-50]="expandedMiembroId !== miembro._id"
+          (click)="!miembro.yaPagoHoy && (miembro.creditoPendiente > 0) && togglePagoForm(miembro._id)"
+          [class.bg-blue-50]="expandedMiembroId === miembro._id" [class.bg-slate-50]="expandedMiembroId !== miembro._id"
           [class.cursor-not-allowed]="miembro.yaPagoHoy || (miembro.creditoPendiente <= 0)">
 
           <div class="flex items-center space-x-3 w-full">
@@ -196,24 +206,33 @@
                     <span class="bg-indigo-100 text-indigo-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">{{
                       miembro.tipoCredito || 'N/A' }}</span>
                     @if(miembro.esCreditoMagicoModulo) {
-                    <span class="bg-purple-100 text-purple-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">Sem
+                    <span
+                      class="bg-purple-100 text-purple-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">Sem
                       {{ miembro.semanaActual || 1 }}/16</span>
                     }
-                    @if(miembro.estadoCredito === 'Liquidado' || (miembro.creditoPendiente !== undefined && miembro.creditoPendiente <= 0)) {
-                      <span class="bg-emerald-100 text-emerald-800 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1">
-                        Liquidado (Ciclo {{ miembro.ciclo || '-' }})
+                    @if(miembro.estadoCredito === 'Liquidado' || (miembro.creditoPendiente !== undefined &&
+                    miembro.creditoPendiente <= 0)) { <span
+                      class="bg-emerald-100 text-emerald-800 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1">
+                      Liquidado (Ciclo {{ miembro.ciclo || '-' }})
                       </span>
-                    }
-                    @if(miembro.yaPagoHoy) {
-                      <span class="bg-emerald-100 text-emerald-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1" title="Folio: {{ miembro.folioHoy }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-2 w-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+                      }
+                      @if(miembro.yaPagoHoy) {
+                      <span
+                        class="bg-emerald-100 text-emerald-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1"
+                        title="Folio: {{ miembro.folioHoy }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-2 w-2" fill="none" viewBox="0 0 24 24"
+                          stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                        </svg>
                         COMPLETO (Folio: {{ miembro.folioHoy }})
                       </span>
-                    } @else if(miembro.folioHoy) {
-                      <span class="bg-blue-100 text-blue-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1" title="Folio: {{ miembro.folioHoy }}">
+                      } @else if(miembro.folioHoy) {
+                      <span
+                        class="bg-blue-100 text-blue-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-1"
+                        title="Folio: {{ miembro.folioHoy }}">
                         (Folio: {{ miembro.folioHoy }})
                       </span>
-                    }
+                      }
                   </div>
                 </div>
                 <div class="flex items-center space-x-3 text-right">
@@ -235,7 +254,8 @@
               @if (miembro.historialSolidario) {
               <div class="mt-1">
                 <span
-                  class="text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded pl-1 pr-1.5 font-black uppercase tracking-wider border border-amber-200">Solidario (Falta ${{ miembro.pendienteSolidario | number:'1.2-2' }})</span>
+                  class="text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded pl-1 pr-1.5 font-black uppercase tracking-wider border border-amber-200">Solidario
+                  (Falta ${{ miembro.pendienteSolidario | number:'1.2-2' }})</span>
               </div>
               }
             </div>
@@ -257,13 +277,16 @@
 
           <div class="space-y-2">
             <div class="flex justify-between items-center">
-              <label class="block text-[10px] font-black text-blue-600 uppercase tracking-wider ml-1">Registrar Pago Hoy</label>
-              <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Pactado ${{ (miembro.pagoPactado || 0) | number:'1.2-2' }}</span>
+              <label class="block text-[10px] font-black text-blue-600 uppercase tracking-wider ml-1">Registrar Pago
+                Hoy</label>
+              <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Pactado ${{
+                (miembro.pagoPactado || 0) | number:'1.2-2' }}</span>
             </div>
             <div class="flex items-end ml-1 mb-1">
               <span class="text-[10px] font-black text-slate-400 uppercase mr-1.5 mb-[3px]">Suma:</span>
               <span class="text-blue-500 font-black text-sm mb-[1px]">$</span>
-              <span class="text-blue-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].monto || 0) | number:'1.2-2' }}</span>
+              <span class="text-blue-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].monto || 0) |
+                number:'1.2-2' }}</span>
             </div>
             <div class="flex flex-col space-y-2 bg-white p-2 rounded-lg border border-slate-100">
               <div class="flex items-center space-x-3">
@@ -280,16 +303,18 @@
               @if (pagos[miembro._id]?.selectedMetodosPago?.length > 0) {
               <div class="grid grid-cols-2 gap-2 mt-1">
                 @for (metodo of ['E', 'T', 'D', 'TJ']; track metodo) {
-                  @if (isMetodoSelected(miembro._id, metodo, 'pago')) {
-                    <div class="flex items-center space-x-1.5 animate-in fade-in duration-200 mt-1">
-                      <span class="text-[10px] font-black text-blue-600 w-4">{{ metodo }}</span>
-                      <div class="relative w-full">
-                        <span class="absolute left-2.5 top-2.5 text-blue-400 font-black text-xs">$</span>
-                        <input type="number" [(ngModel)]="pagos[miembro._id][getMetodoField(metodo, 'pago')]" (ngModelChange)="calcularTotalManual(miembro._id, 'pago')"
-                          class="w-full bg-slate-50 border border-blue-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner" placeholder="0.00" (focus)="$event.target.select()">
-                      </div>
-                    </div>
-                  }
+                @if (isMetodoSelected(miembro._id, metodo, 'pago')) {
+                <div class="flex items-center space-x-1.5 animate-in fade-in duration-200 mt-1">
+                  <span class="text-[10px] font-black text-blue-600 w-4">{{ metodo }}</span>
+                  <div class="relative w-full">
+                    <span class="absolute left-2.5 top-2.5 text-blue-400 font-black text-xs">$</span>
+                    <input type="number" [(ngModel)]="pagos[miembro._id][getMetodoField(metodo, 'pago')]"
+                      (ngModelChange)="calcularTotalManual(miembro._id, 'pago')"
+                      class="w-full bg-slate-50 border border-blue-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner"
+                      placeholder="0.00" (focus)="$event.target.select()">
+                  </div>
+                </div>
+                }
                 }
               </div>
               }
@@ -297,11 +322,13 @@
           </div>
 
           <div class="space-y-2">
-            <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-wider ml-1">Registrar Ahorro</label>
+            <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-wider ml-1">Registrar
+              Ahorro</label>
             <div class="flex items-end ml-1 mb-1">
               <span class="text-[10px] font-black text-slate-400 uppercase mr-1.5 mb-[3px]">Suma:</span>
               <span class="text-emerald-500 font-black text-sm mb-[1px]">$</span>
-              <span class="text-emerald-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].ahorro || 0) | number:'1.2-2' }}</span>
+              <span class="text-emerald-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].ahorro || 0)
+                | number:'1.2-2' }}</span>
             </div>
             <div class="flex flex-col space-y-2 bg-white p-2 rounded-lg border border-slate-100">
               <div class="flex items-center space-x-3">
@@ -318,16 +345,18 @@
               @if (pagos[miembro._id]?.selectedMetodosAhorro?.length > 0) {
               <div class="grid grid-cols-2 gap-2 mt-1">
                 @for (metodo of ['E', 'T', 'D', 'TJ']; track metodo) {
-                  @if (isMetodoSelected(miembro._id, metodo, 'ahorro')) {
-                    <div class="flex items-center space-x-1.5 animate-in fade-in duration-200 mt-1">
-                      <span class="text-[10px] font-black text-emerald-600 w-4">{{ metodo }}</span>
-                      <div class="relative w-full">
-                        <span class="absolute left-2.5 top-2.5 text-emerald-500 font-black text-xs">$</span>
-                        <input type="number" [(ngModel)]="pagos[miembro._id][getMetodoField(metodo, 'ahorro')]" (ngModelChange)="calcularTotalManual(miembro._id, 'ahorro')"
-                          class="w-full bg-slate-50 border border-emerald-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner" placeholder="0.00" (focus)="$event.target.select()">
-                      </div>
-                    </div>
-                  }
+                @if (isMetodoSelected(miembro._id, metodo, 'ahorro')) {
+                <div class="flex items-center space-x-1.5 animate-in fade-in duration-200 mt-1">
+                  <span class="text-[10px] font-black text-emerald-600 w-4">{{ metodo }}</span>
+                  <div class="relative w-full">
+                    <span class="absolute left-2.5 top-2.5 text-emerald-500 font-black text-xs">$</span>
+                    <input type="number" [(ngModel)]="pagos[miembro._id][getMetodoField(metodo, 'ahorro')]"
+                      (ngModelChange)="calcularTotalManual(miembro._id, 'ahorro')"
+                      class="w-full bg-slate-50 border border-emerald-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner"
+                      placeholder="0.00" (focus)="$event.target.select()">
+                  </div>
+                </div>
+                }
                 }
               </div>
               }
@@ -337,57 +366,67 @@
           <div class="space-y-4">
             <!-- SECCIÓN 1: RECUPERACIÓN (Solo si tiene deuda previa) -->
             @if(miembro.historialSolidario) {
-              <div class="space-y-2 border-b border-slate-50 pb-3">
-                <label class="block text-[9px] font-black text-blue-500 uppercase tracking-wider ml-1">¿Devolver Pago Solidario?</label>
-                <div class="flex flex-col gap-2 bg-blue-50/50 p-2 rounded-xl">
-                  <div class="flex items-center justify-between">
-                    <label class="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" [(ngModel)]="pagos[miembro._id].recuperacionSolidario" (ngModelChange)="onPagoChange()"
-                        class="sr-only peer">
-                      <div
-                        class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
-                      </div>
-                      <span class="ml-2 text-[10px] font-black text-slate-500 peer-checked:text-blue-700 uppercase italic">
-                        {{ pagos[miembro._id].recuperacionSolidario ? 'Sí, devolverá' : 'No' }}
-                      </span>
-                    </label>
-                  </div>
-                  
-                  @if(pagos[miembro._id].recuperacionSolidario) {
-                    <div class="mt-2 pl-2 border-l-2 border-blue-200 space-y-3 animate-in slide-in-from-left-2 duration-200">
-                      <div class="flex items-end mb-1">
-                        <span class="text-[10px] font-black text-slate-400 uppercase mr-1.5 mb-[3px]">Suma Devuelta:</span>
-                        <span class="text-blue-500 font-black text-sm mb-[1px]">$</span>
-                        <span class="text-blue-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].montoRecuperacion || 0) | number:'1.2-2' }}</span>
-                      </div>
-                      
-                      @if (miembro.prestadores && miembro.prestadores.length > 0) {
-                        @for (prestador of miembro.prestadores; track prestador.id; let pIdx = $index) {
-                          <div class="flex flex-col mb-2">
-                            <span class="text-[10px] font-bold text-slate-600 uppercase">{{ prestador.nombre }} <span class="text-rose-500">(Debe: ${{prestador.pendiente | number:'1.2-2'}})</span></span>
-                            <div class="relative w-full mt-1">
-                              <span class="absolute left-2.5 top-2 text-blue-500 font-black text-xs">$</span>
-                              <input type="number" [(ngModel)]="pagos[miembro._id].recuperacionesDetalle[pIdx].monto" (ngModelChange)="recalcularMontoRecuperacion(miembro._id)"
-                                class="w-full bg-white border border-blue-200 rounded-lg py-1.5 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner" placeholder="0.00" (focus)="$event.target.select()">
-                            </div>
-                          </div>
-                        }
-                      } @else {
-                        <div class="relative w-full mt-1">
-                          <span class="absolute left-2.5 top-2.5 text-blue-500 font-black text-xs">$</span>
-                          <input type="number" [(ngModel)]="pagos[miembro._id].montoRecuperacion" (ngModelChange)="onPagoChange()"
-                            class="w-full bg-white border border-blue-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner" placeholder="Cantidad General" (focus)="$event.target.select()">
-                        </div>
-                      }
+            <div class="space-y-2 border-b border-slate-50 pb-3">
+              <label class="block text-[9px] font-black text-blue-500 uppercase tracking-wider ml-1">¿Devolver Pago
+                Solidario?</label>
+              <div class="flex flex-col gap-2 bg-blue-50/50 p-2 rounded-xl">
+                <div class="flex items-center justify-between">
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" [(ngModel)]="pagos[miembro._id].recuperacionSolidario"
+                      (ngModelChange)="onPagoChange()" class="sr-only peer">
+                    <div
+                      class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
                     </div>
+                    <span
+                      class="ml-2 text-[10px] font-black text-slate-500 peer-checked:text-blue-700 uppercase italic">
+                      {{ pagos[miembro._id].recuperacionSolidario ? 'Sí, devolverá' : 'No' }}
+                    </span>
+                  </label>
+                </div>
+
+                @if(pagos[miembro._id].recuperacionSolidario) {
+                <div
+                  class="mt-2 pl-2 border-l-2 border-blue-200 space-y-3 animate-in slide-in-from-left-2 duration-200">
+                  <div class="flex items-end mb-1">
+                    <span class="text-[10px] font-black text-slate-400 uppercase mr-1.5 mb-[3px]">Suma Devuelta:</span>
+                    <span class="text-blue-500 font-black text-sm mb-[1px]">$</span>
+                    <span class="text-blue-600 font-black text-xl ml-0.5 leading-none">{{
+                      (pagos[miembro._id].montoRecuperacion || 0) | number:'1.2-2' }}</span>
+                  </div>
+
+                  @if (miembro.prestadores && miembro.prestadores.length > 0) {
+                  @for (prestador of miembro.prestadores; track prestador.id; let pIdx = $index) {
+                  <div class="flex flex-col mb-2">
+                    <span class="text-[10px] font-bold text-slate-600 uppercase">{{ prestador.nombre }} <span
+                        class="text-rose-500">(Debe: ${{prestador.pendiente | number:'1.2-2'}})</span></span>
+                    <div class="relative w-full mt-1">
+                      <span class="absolute left-2.5 top-2 text-blue-500 font-black text-xs">$</span>
+                      <input type="number" [(ngModel)]="pagos[miembro._id].recuperacionesDetalle[pIdx].monto"
+                        (ngModelChange)="recalcularMontoRecuperacion(miembro._id)"
+                        class="w-full bg-white border border-blue-200 rounded-lg py-1.5 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner"
+                        placeholder="0.00" (focus)="$event.target.select()">
+                    </div>
+                  </div>
+                  }
+                  } @else {
+                  <div class="relative w-full mt-1">
+                    <span class="absolute left-2.5 top-2.5 text-blue-500 font-black text-xs">$</span>
+                    <input type="number" [(ngModel)]="pagos[miembro._id].montoRecuperacion"
+                      (ngModelChange)="onPagoChange()"
+                      class="w-full bg-white border border-blue-200 rounded-lg py-2 pl-7 pr-2 text-sm font-black outline-none focus:ring-2 focus:ring-blue-500 shadow-inner"
+                      placeholder="Cantidad General" (focus)="$event.target.select()">
+                  </div>
                   }
                 </div>
+                }
               </div>
+            </div>
             }
 
             <!-- SECCIÓN 2: AYUDAR A OTRO (SOLIDARIO) -->
             <div class="space-y-2">
-              <label class="block text-[9px] font-black text-slate-400 uppercase tracking-wider ml-1">¿Hacer pago solidario? (Apoyar a otro)</label>
+              <label class="block text-[9px] font-black text-slate-400 uppercase tracking-wider ml-1">¿Hacer pago
+                solidario? (Apoyar a otro)</label>
               <div class="flex flex-col gap-2 pt-0.5">
                 <label class="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" [(ngModel)]="pagos[miembro._id].solidario" (ngModelChange)="onPagoChange()"
@@ -396,43 +435,50 @@
                     class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500">
                   </div>
                   <span
-                    class="ml-2 text-[10px] font-black text-slate-500 peer-checked:text-amber-600 uppercase italic">{{ pagos[miembro._id].solidario ? 'Sí, apoyará' : 'No' }}</span>
+                    class="ml-2 text-[10px] font-black text-slate-500 peer-checked:text-amber-600 uppercase italic">{{
+                    pagos[miembro._id].solidario ? 'Sí, apoyará' : 'No' }}</span>
                 </label>
 
                 @if(pagos[miembro._id].solidario) {
-                <div class="mt-2 pl-2 border-l-2 border-amber-200 space-y-3 animate-in slide-in-from-left-2 duration-200">
+                <div
+                  class="mt-2 pl-2 border-l-2 border-amber-200 space-y-3 animate-in slide-in-from-left-2 duration-200">
                   <!-- VALOR MONTO SOLIDARIO -->
                   <div class="flex items-end mb-1">
                     <span class="text-[10px] font-black text-slate-400 uppercase mr-1.5 mb-[3px]">Suma Apoyo:</span>
                     <span class="text-amber-500 font-black text-sm mb-[1px]">$</span>
-                    <span class="text-amber-600 font-black text-xl ml-0.5 leading-none">{{ (pagos[miembro._id].montoSolidario || 0) | number:'1.2-2' }}</span>
+                    <span class="text-amber-600 font-black text-xl ml-0.5 leading-none">{{
+                      (pagos[miembro._id].montoSolidario || 0) | number:'1.2-2' }}</span>
                   </div>
 
                   <!-- LISTA DE BENEFICIARIOS -->
                   <div class="space-y-2 mt-2">
-                    <label class="block text-[9px] font-black text-slate-400 uppercase tracking-wider">Beneficiarios del Apoyo</label>
+                    <label class="block text-[9px] font-black text-slate-400 uppercase tracking-wider">Beneficiarios del
+                      Apoyo</label>
                     @for (ben of pagos[miembro._id].beneficiariosSolidarios; track $index; let bIdx = $index) {
                     <div class="flex items-center gap-2">
-                      <div class="relative flex-1 border border-amber-200 rounded-lg bg-slate-50 focus-within:ring-2 focus-within:ring-amber-500 shadow-inner overflow-hidden">
+                      <div
+                        class="relative flex-1 border border-amber-200 rounded-lg bg-slate-50 focus-within:ring-2 focus-within:ring-amber-500 shadow-inner overflow-hidden">
                         <select [(ngModel)]="ben.miembro"
                           class="w-full bg-transparent py-2 px-3 pr-8 text-xs font-black text-slate-700 outline-none appearance-none cursor-pointer">
                           <option value="" disabled selected>¿A quién apoya?</option>
                           @for (m of miembros; track m._id) {
-                            @if(m._id !== miembro._id) {
-                              <option [value]="m._id">{{ m.nombre }} {{ m.apellidos }}</option>
-                            }
+                          @if(m._id !== miembro._id) {
+                          <option [value]="m._id">{{ m.nombre }} {{ m.apellidos }}</option>
+                          }
                           }
                         </select>
                         <div class="absolute inset-y-0 right-2 flex items-center pointer-events-none text-amber-500">
                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7">
+                            </path>
                           </svg>
                         </div>
                       </div>
-                      
+
                       <!-- Nuevo: Selector de método de pago -->
                       <div class="relative w-16">
-                        <select [(ngModel)]="ben.metodo" (ngModelChange)="recalcularMontoSolidario(miembro._id)" class="w-full bg-white border border-amber-200 rounded-lg py-2 px-1 text-[10px] font-black outline-none focus:ring-2 focus:ring-amber-500 shadow-inner appearance-none cursor-pointer text-center text-amber-700">
+                        <select [(ngModel)]="ben.metodo" (ngModelChange)="recalcularMontoSolidario(miembro._id)"
+                          class="w-full bg-white border border-amber-200 rounded-lg py-2 px-1 text-[10px] font-black outline-none focus:ring-2 focus:ring-amber-500 shadow-inner appearance-none cursor-pointer text-center text-amber-700">
                           <option value="E">E</option>
                           <option value="T">T</option>
                           <option value="D">D</option>
@@ -442,20 +488,27 @@
 
                       <div class="relative w-20">
                         <span class="absolute left-2 top-2.5 text-amber-500 font-black text-xs">$</span>
-                        <input type="number" [(ngModel)]="ben.monto" (ngModelChange)="recalcularMontoSolidario(miembro._id)"
-                          class="w-full bg-white border border-amber-200 rounded-lg py-2 pl-5 pr-1 text-sm font-black outline-none focus:ring-2 focus:ring-amber-500 shadow-inner" placeholder="0.00" (focus)="$event.target.select()">
+                        <input type="number" [(ngModel)]="ben.monto"
+                          (ngModelChange)="recalcularMontoSolidario(miembro._id)"
+                          class="w-full bg-white border border-amber-200 rounded-lg py-2 pl-5 pr-1 text-sm font-black outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
+                          placeholder="0.00" (focus)="$event.target.select()">
                       </div>
-                      
-                      <button (click)="eliminarBeneficiario(miembro._id, bIdx)" class="p-1 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+
+                      <button (click)="eliminarBeneficiario(miembro._id, bIdx)"
+                        class="p-1 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                          stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                       </button>
                     </div>
                     }
-                    
-                    <button (click)="agregarBeneficiario(miembro._id)" class="w-full py-2 border-2 border-dashed border-amber-300 rounded-lg text-amber-600 text-[10px] font-black uppercase tracking-wider hover:bg-amber-50 transition-colors flex items-center justify-center gap-1 mt-1">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+
+                    <button (click)="agregarBeneficiario(miembro._id)"
+                      class="w-full py-2 border-2 border-dashed border-amber-300 rounded-lg text-amber-600 text-[10px] font-black uppercase tracking-wider hover:bg-amber-50 transition-colors flex items-center justify-center gap-1 mt-1">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                       </svg>
                       Añadir persona
@@ -470,7 +523,8 @@
         }
       </div>
       } @empty {
-      <p class="text-center text-slate-400 text-xs font-bold pt-4">No hay integrantes con créditos activos en esta categoría.</p>
+      <p class="text-center text-slate-400 text-xs font-bold pt-4">No hay integrantes con créditos activos en esta
+        categoría.</p>
       }
     </div> <!-- end of cards -->
 
@@ -485,35 +539,42 @@
              'bg-rose-500 text-white shadow-rose-200': totalCapturado < totalEsperado || totalEsperado === 0,
              'bg-emerald-500 text-white shadow-emerald-200': totalCapturado >= totalEsperado && totalEsperado > 0
            }">
-        <span class="tracking-wide">Capturado: ${{ (totalCapturado > totalEsperado ? totalEsperado : totalCapturado) | number:'1.2-2' }}</span>
+        <span class="tracking-wide">Capturado: ${{ (totalCapturado > totalEsperado ? totalEsperado : totalCapturado) |
+          number:'1.2-2' }}</span>
         <span class="opacity-50">/</span>
         <span class="tracking-wide opacity-90">Total: ${{ totalEsperado | number:'1.2-2' }}</span>
       </div>
 
       <!-- Suma de saldo extra / Excedente -->
       @if (totalExcedente > 0) {
-      <div class="px-4 py-1.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 shadow-sm border border-blue-200 animate-in fade-in slide-in-from-top-2">
+      <div
+        class="px-4 py-1.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 shadow-sm border border-blue-200 animate-in fade-in slide-in-from-top-2">
         <span class="tracking-wide uppercase">Saldo Extra: +${{ totalExcedente | number:'1.2-2' }}</span>
       </div>
       }
 
       <!-- Solidario Devuelto -->
       @if (totalDevuelto > 0) {
-      <div class="px-4 py-1.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-700 shadow-sm border border-purple-200 animate-in fade-in slide-in-from-top-2">
+      <div
+        class="px-4 py-1.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-700 shadow-sm border border-purple-200 animate-in fade-in slide-in-from-top-2">
         <span class="tracking-wide uppercase">Solidario-Devuelto: +${{ totalDevuelto | number:'1.2-2' }}</span>
       </div>
       }
 
       @if (totalAhorrosRegistrados > 0) {
-        <div class="px-4 py-1.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 shadow-sm border border-emerald-200 animate-in fade-in slide-in-from-top-2">
-          <span class="tracking-wide uppercase">Ahorros Registrados: +${{ totalAhorrosRegistrados | number:'1.2-2' }}</span>
-        </div>
+      <div
+        class="px-4 py-1.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 shadow-sm border border-emerald-200 animate-in fade-in slide-in-from-top-2">
+        <span class="tracking-wide uppercase">Ahorros Registrados: +${{ totalAhorrosRegistrados | number:'1.2-2'
+          }}</span>
+      </div>
       }
 
       @if (totalSolidarioRegistrados > 0) {
-        <div class="px-4 py-1.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-700 shadow-sm border border-orange-200 animate-in fade-in slide-in-from-top-2">
-          <span class="tracking-wide uppercase">Solidario Registrado: +${{ totalSolidarioRegistrados | number:'1.2-2' }}</span>
-        </div>
+      <div
+        class="px-4 py-1.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-700 shadow-sm border border-orange-200 animate-in fade-in slide-in-from-top-2">
+        <span class="tracking-wide uppercase">Solidario Registrado: +${{ totalSolidarioRegistrados | number:'1.2-2'
+          }}</span>
+      </div>
       }
 
       <button type="button" (click)="guardarPagos()" style="pointer-events: auto;"
@@ -636,7 +697,8 @@
           </div>
           } @empty {
           <div class="bg-white p-6 rounded-xl border border-slate-200 border-dashed text-center">
-            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Aún no hay ahorros registrados en este grupo.</p>
+            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Aún no hay ahorros registrados en este
+              grupo.</p>
           </div>
           }
         </div>
@@ -715,22 +777,23 @@
                 <span class="font-bold">{{ pago.metodoPago || '-' }}</span>
               </p>
               @if(pago.montoAhorro > 0) {
-                <p class="flex justify-between text-emerald-600">
-                  <span class="text-slate-500">Ahorro Aportado:</span>
-                  <span class="font-black">+${{ pago.montoAhorro | number:'1.2-2' }}</span>
-                </p>
+              <p class="flex justify-between text-emerald-600">
+                <span class="text-slate-500">Ahorro Aportado:</span>
+                <span class="font-black">+${{ pago.montoAhorro | number:'1.2-2' }}</span>
+              </p>
               }
               @if(pago.pagoSolidario) {
-                <p class="flex justify-between text-amber-600">
-                  <span class="text-slate-500">Pago Solidario:</span>
-                  <span class="font-bold">Sí</span>
-                </p>
+              <p class="flex justify-between text-amber-600">
+                <span class="text-slate-500">Pago Solidario:</span>
+                <span class="font-bold">Sí</span>
+              </p>
               }
             </div>
           </div>
           } @empty {
           <div class="bg-white p-6 rounded-xl border border-slate-200 border-dashed text-center">
-            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Aún no hay pagos registrados en este grupo.</p>
+            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Aún no hay pagos registrados en este
+              grupo.</p>
           </div>
           }
         </div>
@@ -750,16 +813,22 @@
 
   <!-- MODAL DE VISTA PREVIA (SOLO LECTURA) -->
   @if (previewUrl) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-200">
-    <div class="bg-white w-full h-[94vh] max-w-5xl rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
-      
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-200">
+    <div
+      class="bg-white w-full h-[94vh] max-w-5xl rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+
       <!-- Encabezado del Modal -->
-      <div class="px-5 py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white flex items-center justify-between shrink-0 shadow-sm">
+      <div
+        class="px-5 py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white flex items-center justify-between shrink-0 shadow-sm">
         <div class="flex items-center space-x-3">
           <div class="bg-white/20 p-2 rounded-xl backdrop-blur-md">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
             </svg>
           </div>
           <div>
@@ -776,8 +845,10 @@
           <button (click)="abrirEnNuevaPestana()" type="button"
             class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-xl text-xs font-bold transition-all border border-white/20"
             title="Abrir en pantalla completa">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
             <span>Pantalla Completa</span>
           </button>
@@ -785,7 +856,8 @@
           <!-- Botón cerrar -->
           <button (click)="cerrarPreview()" type="button"
             class="px-3.5 py-1.5 bg-white text-blue-700 hover:bg-blue-50 active:scale-95 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
             <!-- <span>Cerrar</span> -->
@@ -799,10 +871,13 @@
       </div>
 
       <!-- Pie informativo: Modo solo lectura y sin descarga -->
-      <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-slate-500 text-[11px] shrink-0">
+      <div
+        class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-slate-500 text-[11px] shrink-0">
         <div class="flex items-center gap-1.5 font-medium">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>Vista de consulta y supervisión en campo. No se permite la descarga de este archivo.</span>
         </div>
