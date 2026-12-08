@@ -1230,8 +1230,46 @@ export class AsesorHojaControl implements OnInit {
     if (!this.grupo || !this.grupoId) return;
 
     if (this.currentTab === 'MAGICO') {
-      const url = this.magicoService.getHojaControlMagicosUrl(this.grupoId);
-      this.abrirModalPreview(url, `${this.grupo.nombre || 'Grupo'} (Mágicos)`);
+      const { value: tipoSeleccionado, isConfirmed } = await Swal.fire({
+        title: 'Vista Previa Mágicos (Solo Lectura)',
+        html: `
+          <div style="text-align: left; padding-top: 8px;">
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 14px;">
+              Grupo: <strong style="color: #1e293b;">${this.grupo.nombre || 'Sin Nombre'}</strong> (${this.grupo.clave || 'S/C'})
+            </p>
+            <div>
+              <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 6px;">Tipo de Hoja</label>
+              <select id="swal-tipo-hoja-magico-hc" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background-color: #fff;">
+                <option value="llena">Hoja Llena</option>
+                <option value="vacia">Hoja Vacía</option>
+              </select>
+            </div>
+            <div style="margin-top: 14px; padding: 8px 12px; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+              <p style="font-size: 11px; color: #1e40af; margin: 0; font-weight: 600;">
+                Esta vista es únicamente para visualizar información en campo, sin descargas.
+              </p>
+            </div>
+          </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Abrir Vista Previa',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#2563eb',
+        preConfirm: () => {
+          const tipoElem = document.getElementById('swal-tipo-hoja-magico-hc') as HTMLSelectElement;
+          return tipoElem ? tipoElem.value : 'llena';
+        }
+      });
+
+      if (isConfirmed && tipoSeleccionado) {
+        const url = this.magicoService.getHojaControlMagicosUrl(this.grupoId, {
+          tipo: tipoSeleccionado,
+          modo: 'preview'
+        });
+        const sufijo = tipoSeleccionado === 'vacia' ? 'Mágicos - Vacía' : 'Mágicos';
+        this.abrirModalPreview(url, `${this.grupo.nombre || 'Grupo'} (${sufijo})`);
+      }
       return;
     }
 

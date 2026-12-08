@@ -397,11 +397,11 @@ export class CoordinadorHojasControl implements OnInit, OnDestroy {
         // 6. Agrupar créditos mágicos por grupo para consulta del coordinador
         const magicosFiltradosCoord = (this.userRole !== 'coordinador' && this.coordinacionId)
           ? allMagicos.filter((cm: any) => {
-              const cmCoord = this.extraerId(cm.coordinacion) || this.extraerId(cm.asesor?.coordinacion);
-              if (cmCoord && cmCoord === String(this.coordinacionId)) return true;
-              const aId = this.extraerId(cm.asesor);
-              return aId && asesorIdsEnCoord.has(aId);
-            })
+            const cmCoord = this.extraerId(cm.coordinacion) || this.extraerId(cm.asesor?.coordinacion);
+            if (cmCoord && cmCoord === String(this.coordinacionId)) return true;
+            const aId = this.extraerId(cm.asesor);
+            return aId && asesorIdsEnCoord.has(aId);
+          })
           : allMagicos;
 
         const mapaMagicos = new Map<string, any>();
@@ -916,13 +916,45 @@ export class CoordinadorHojasControl implements OnInit, OnDestroy {
     }
   }
 
-  vistaPreviaMagico(grupoMagico: any, event: Event): void {
+  async vistaPreviaMagico(grupoMagico: any, event: Event): Promise<void> {
     event.stopPropagation();
     if (!grupoMagico?.grupoId || grupoMagico.grupoId === 'sin-grupo') return;
-    const url = this.magicoService.getHojaControlMagicosUrl(grupoMagico.grupoId, {
-      modo: 'preview'
+
+    const { value: tipoSeleccionado, isConfirmed } = await Swal.fire({
+      title: 'Vista Previa Mágicos',
+      html: `
+        <div style="text-align: left; padding-top: 8px;">
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 14px;">
+            Grupo: <strong style="color: #1e293b;">${grupoMagico.nombre || 'Grupo'}</strong>
+          </p>
+          <div>
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 6px;">Tipo de Hoja</label>
+            <select id="swal-tipo-hoja-magico-coord" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background-color: #fff;">
+              <option value="llena">Hoja Llena</option>
+              <option value="vacia">Hoja Vacía</option>
+            </select>
+          </div>
+        </div>
+      `,
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: 'Abrir Vista Previa',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#7c3aed',
+      preConfirm: () => {
+        const tipoElem = document.getElementById('swal-tipo-hoja-magico-coord') as HTMLSelectElement;
+        return tipoElem ? tipoElem.value : 'llena';
+      }
     });
-    this.abrirModalPreview(url, `${grupoMagico.nombre || 'Grupo'} (Mágicos)`);
+
+    if (isConfirmed && tipoSeleccionado) {
+      const url = this.magicoService.getHojaControlMagicosUrl(grupoMagico.grupoId, {
+        tipo: tipoSeleccionado,
+        modo: 'preview'
+      });
+      const sufijo = tipoSeleccionado === 'vacia' ? 'Mágicos - Vacía' : 'Mágicos';
+      this.abrirModalPreview(url, `${grupoMagico.nombre || 'Grupo'} (${sufijo})`);
+    }
   }
 
   abrirModalPreview(url: string, nombre: string): void {

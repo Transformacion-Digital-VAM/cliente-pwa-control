@@ -341,6 +341,18 @@ export class AdminHome implements OnInit {
         }
 
         // Enlazar créditos a integrantes de grupos y clientes
+        const extraerEstadoCredito = (cred: any): string | null => {
+          if (!cred) return null;
+          const eg = cred.estadoGrupo ? String(cred.estadoGrupo).trim().toUpperCase().replace(/\./g, '') : '';
+          if (['CC', 'R', '8S'].includes(eg)) return eg;
+          const tc = cred.tipoCredito ? String(cred.tipoCredito).trim().toUpperCase().replace(/\./g, '') : '';
+          if (['CC', 'R', '8S'].includes(tc)) return tc;
+          if (tc === '16S') return 'CC';
+          if (cred.esRefill === true || cred.esRefill === 'true') return 'R';
+          return null;
+        };
+
+        const gruposActualizadosMap = new Map<string, any>();
         for (const g of this.grupos) {
           const miembrosDelMapa = this.miembrosPorGrupoMap.get(String(g._id));
           if (miembrosDelMapa && miembrosDelMapa.length > 0) {
@@ -355,20 +367,31 @@ export class AdminHome implements OnInit {
             if (!g.estadoGrupo) {
               for (const m of g.integrantes) {
                 const cred = this.creditoMiembroMap.get(String(m?._id || m));
-                if (cred?.estadoGrupo) {
-                  g.estadoGrupo = cred.estadoGrupo;
+                const estadoResuelto = extraerEstadoCredito(cred);
+                if (estadoResuelto) {
+                  g.estadoGrupo = estadoResuelto;
                   break;
                 }
               }
             }
           }
+          gruposActualizadosMap.set(String(g._id), g);
         }
 
         for (const item of this.elementosPrincipales) {
-          if (item.tipo === 'INDIVIDUAL') {
+          if (item.tipo === 'GRUPO') {
+            const gAct = gruposActualizadosMap.get(String(item._id));
+            if (gAct) {
+              item.integrantes = gAct.integrantes;
+              if (gAct.estadoGrupo) {
+                item.estadoGrupo = gAct.estadoGrupo;
+              }
+            }
+          } else if (item.tipo === 'INDIVIDUAL') {
             item.credito = this.creditoClienteMap.get(String(item._id)) || null;
-            if (item.credito?.estadoGrupo) {
-              item.estadoGrupo = item.credito.estadoGrupo;
+            const estadoInd = extraerEstadoCredito(item.credito);
+            if (estadoInd) {
+              item.estadoGrupo = estadoInd;
             }
           }
         }

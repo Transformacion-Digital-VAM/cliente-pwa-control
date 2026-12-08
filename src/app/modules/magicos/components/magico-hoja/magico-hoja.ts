@@ -102,14 +102,15 @@ export class MagicoHoja implements OnInit {
     return this.creditos.reduce((s, c) => s + (Number(c.saldoPendiente) || 0), 0);
   }
 
-  abrirHojaControlHtml(tipo: 'llena' | 'vacia' = 'llena'): void {
+  abrirHojaControlHtml(tipo: 'llena' | 'vacia' = 'llena', modo: 'preview' | 'imprimir' = 'preview'): void {
     if (!this.grupoId) {
       Swal.fire('Atención', 'Selecciona un grupo para consultar su Hoja de Control.', 'warning');
       return;
     }
     const url = this.magicoService.getHojaControlMagicosUrl(this.grupoId, {
       incluirLiquidados: this.incluirLiquidados,
-      tipo
+      tipo,
+      modo
     });
     window.open(url, '_blank');
   }

@@ -411,7 +411,7 @@
                                 item.credito?._progreso || '0/16' }}</td>
                               <td class="px-4 py-3 font-medium text-emerald-600 text-sm whitespace-nowrap">
                                 <ng-container *ngIf="item.credito?._ultimoPago as ultimoI; else noPagosI">
-                                  <div>{{ ultimoI.fechaPago | date:'dd/MMM':'UTC' }}</div>
+                                  <div>{{ ultimoI.fechaPago | date:'dd/MMM':'-0600' }}</div>
                                   <div class="text-xs text-emerald-400 font-bold">{{ ultimoI.montoPagado |
                                     currency:'MXN' }}</div>
                                 </ng-container>

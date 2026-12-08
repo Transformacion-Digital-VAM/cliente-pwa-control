@@ -225,12 +225,46 @@ export class MagicoLista implements OnInit {
   //   }
   // }
 
-  abrirHojaHtmlGrupo(grupoId: string, modo: 'preview' | 'imprimir' = 'preview', event?: Event): void {
+  async abrirHojaHtmlGrupo(grupoId: string, modo: 'preview' | 'imprimir' = 'preview', event?: Event): Promise<void> {
     if (event) event.stopPropagation();
     if (modo === 'imprimir' && !this.puedeImprimir) return;
-    if (grupoId) {
+    if (!grupoId) return;
+
+    const grupoObj = this.creditosPorGrupo.find(g => g.grupoId === grupoId);
+    const nombreGrupo = grupoObj?.grupoNombre || 'Grupo';
+    const esImprimir = modo === 'imprimir';
+
+    const { value: tipoSeleccionado, isConfirmed } = await Swal.fire({
+      title: esImprimir ? 'Imprimir / Descargar Hoja Mágicos' : 'Vista Previa Hoja Mágicos',
+      html: `
+        <div style="text-align: left; padding-top: 8px;">
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 14px;">
+            Grupo: <strong style="color: #1e293b;">${nombreGrupo}</strong>
+          </p>
+          <div>
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 6px;">Tipo de Hoja</label>
+            <select id="swal-tipo-hoja-magico" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background-color: #fff;">
+              <option value="llena">Hoja Llena </option>
+              <option value="vacia">Hoja Vacía</option>
+            </select>
+          </div>
+        </div>
+      `,
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: esImprimir ? 'Abrir para Imprimir / PDF' : 'Abrir Vista Previa',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#7c3aed',
+      preConfirm: () => {
+        const tipoElem = document.getElementById('swal-tipo-hoja-magico') as HTMLSelectElement;
+        return tipoElem ? tipoElem.value : 'llena';
+      }
+    });
+
+    if (isConfirmed && tipoSeleccionado) {
       const url = this.magicoService.getHojaControlMagicosUrl(grupoId, {
         incluirLiquidados: this.filtroEstado === 'todos' || this.filtroEstado === 'Liquidado',
+        tipo: tipoSeleccionado,
         modo
       });
       window.open(url, '_blank');
